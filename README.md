@@ -208,6 +208,7 @@ non-zero" only sends somebody to the logs.
 | `DBT_SNOWFLAKE_ACCOUNT` / `_USER` / `_ROLE` / `_WAREHOUSE` / `_DATABASE` | environment secrets | connection |
 | `DBT_SNOWFLAKE_PRIVATE_KEY` | environment secret | PKCS#8 key; key-pair auth only |
 | `DISCORD_WEBHOOK_URL` | repository secret | failure notifications |
+| `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` | repository secrets | optional; lift Docker Hub's anonymous pull limit for `moby/buildkit`, which `setup-buildx-action` fetches. The image's own bases come from GHCR and the AWS public ECR mirror, so nothing else here touches Docker Hub |
 | `DBT_ARTIFACTS_BUCKET`, `AWS_REGION` | repository variables | manifest location, region |
 
 ## Conventions
