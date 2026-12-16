@@ -1,0 +1,182 @@
+# Unit tests for the arithmetic the marts are read for. A retention rate or a
+# CAC that is quietly wrong is worse than one that is missing, because somebody
+# will act on it.
+
+unit_tests:
+  - name: retention_triangle_reports_zeros_not_gaps
+    description: >
+      A cohort week with no returning users must appear as a zero, not vanish.
+      A chart cannot tell a missing row from a zero, and a gap reads as "no
+      data" when it means "nobody came back".
+    model: mart_user_retention_cohorts
+    given:
+      - input: ref('int_user_cohorts')
+        format: sql
+        rows: |
+          select 1 as user_id, cast('2026-01-05' as date) as cohort_week
+          union all
+          select 2, cast('2026-01-05' as date)
+      - input: ref('int_user_activity_daily')
+        format: sql
+        rows: |
+          select
+            1 as user_id, cast('2026-01-05' as date) as cohort_week,
+            0 as weeks_since_signup
+          union all
+          select 2, cast('2026-01-05' as date), 0
+          union all
+          select 1, cast('2026-01-05' as date), 1
+    expect:
+      format: sql
+      rows: |
+        select
+          cast('2026-01-05' as date) as cohort_week, 0 as weeks_since_signup,
+          2 as cohort_users, 2 as active_users, 1.0 as retention_rate
+        union all
+        select cast('2026-01-05' as date), 1, 2, 1, 0.5
+        union all
+        select cast('2026-01-05' as date), 2, 2, 0, 0.0
+        union all
+        select cast('2026-01-05' as date), 3, 2, 0, 0.0
+        union all
+        select cast('2026-01-05' as date), 4, 2, 0, 0.0
+        union all
+        select cast('2026-01-05' as date), 5, 2, 0, 0.0
+        union all
+        select cast('2026-01-05' as date), 6, 2, 0, 0.0
+        union all
+        select cast('2026-01-05' as date), 7, 2, 0, 0.0
+        union all
+        select cast('2026-01-05' as date), 8, 2, 0, 0.0
+        union all
+        select cast('2026-01-05' as date), 9, 2, 0, 0.0
+        union all
+        select cast('2026-01-05' as date), 10, 2, 0, 0.0
+        union all
+        select cast('2026-01-05' as date), 11, 2, 0, 0.0
+        union all
+        select cast('2026-01-05' as date), 12, 2, 0, 0.0
+
+  - name: campaign_roi_divides_by_zero_safely
+    description: >
+      A campaign that spent money and got no signups must report a NULL cost
+      per signup, not fail the build and not report zero -- zero would make the
+      worst campaign look like the best.
+    model: mart_campaign_roi
+    given:
+      - input: ref('dim_campaigns')
+        format: sql
+        rows: |
+          select
+            'cmp_1' as campaign_id, 'Search VN' as campaign_name,
+            'search' as channel, 'conversions' as objective, 'active' as status,
+            'VN' as country_code, cast('2026-01-01' as date) as started_on
+      - input: ref('fct_campaign_performance_daily')
+        format: sql
+        rows: |
+          select
+            'cmp_1' as campaign_id, cast('2026-01-01' as date) as stat_date,
+            1000 as impressions, 0 as clicks, cast(250.00 as decimal(14,2)) as spend_usd,
+            0 as platform_conversions, 1 as stats_revision,
+            0 as signups, 0 as converted_signups, 0 as still_paying,
+            cast(0 as decimal(14,2)) as current_mrr_usd, true as is_final
+    expect:
+      format: sql
+      rows: |
+        select
+          'cmp_1' as campaign_id, cast(250.00 as decimal(14,2)) as spend_usd,
+          0 as signups,
+          cast(null as decimal(38,6)) as cost_per_signup_usd,
+          cast(null as decimal(38,6)) as customer_acquisition_cost_usd
+
+  - name: campaign_roi_computes_cac_and_payback
+    description: >
+      Two days of spend against the signups they produced: 400 USD for 20
+      signups of which 5 converted, so 20 USD a signup and 80 USD a customer.
+    model: mart_campaign_roi
+    given:
+      - input: ref('dim_campaigns')
+        format: sql
+        rows: |
+          select
+            'cmp_1' as campaign_id, 'Search VN' as campaign_name,
+            'search' as channel, 'conversions' as objective, 'active' as status,
+            'VN' as country_code, cast('2026-01-01' as date) as started_on
+      - input: ref('fct_campaign_performance_daily')
+        format: sql
+        rows: |
+          select
+            'cmp_1' as campaign_id, cast('2026-01-01' as date) as stat_date,
+            10000 as impressions, 200 as clicks,
+            cast(150.00 as decimal(14,2)) as spend_usd,
+            8 as platform_conversions, 1 as stats_revision,
+            12 as signups, 3 as converted_signups, 3 as still_paying,
+            cast(60.00 as decimal(14,2)) as current_mrr_usd, true as is_final
+          union all
+          select
+            'cmp_1', cast('2026-01-02' as date), 12000, 240,
+            cast(250.00 as decimal(14,2)), 6, 1, 8, 2, 2,
+            cast(40.00 as decimal(14,2)), true
+    expect:
+      format: sql
+      rows: |
+        select
+          'cmp_1' as campaign_id,
+          cast(400.00 as decimal(14,2)) as spend_usd,
+          20 as signups,
+          5 as converted_signups,
+          cast(100.00 as decimal(14,2)) as current_mrr_usd,
+          14 as platform_conversions,
+          9 as attribution_gap,
+          cast(20.0 as decimal(38,6)) as cost_per_signup_usd,
+          cast(80.0 as decimal(38,6)) as customer_acquisition_cost_usd,
+          cast(3.0 as decimal(38,6)) as annual_return_on_ad_spend
+
+  - name: dim_users_excludes_deleted_users
+    description: >
+      A deleted user must not appear in the dimension, while the history keeps
+      them. A deletion is a fact about a user, not a reason to lose them.
+    model: dim_users
+    given:
+      - input: ref('hist_app__users')
+        format: sql
+        rows: |
+          select
+            1 as user_id, 'a@example.com' as email, 'A' as full_name,
+            'VN' as country_code, 'organic' as signup_channel,
+            cast(null as varchar) as acquisition_campaign_id,
+            'pro' as plan, 'active' as status,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as valid_from,
+            1 as version_number, true as is_current, false as is_deleted
+          union all
+          select
+            2, 'b@example.com', 'B', 'SG', 'organic', cast(null as varchar),
+            'free', 'churned',
+            cast('2026-01-01 00:00:00' as timestamp_ntz),
+            cast('2026-02-01 00:00:00' as timestamp_ntz),
+            2, true, true
+      - input: ref('int_user_cohorts')
+        format: sql
+        rows: |
+          select
+            1 as user_id, cast('2026-01-01' as date) as signup_date,
+            cast('2025-12-29' as date) as cohort_week,
+            cast('2026-01-01' as date) as cohort_month,
+            false as is_attributed
+          union all
+          select
+            2, cast('2026-01-01' as date), cast('2025-12-29' as date),
+            cast('2026-01-01' as date), false
+      - input: ref('int_user_activity_daily')
+        format: sql
+        rows: |
+          select
+            1 as user_id, cast('2026-01-02' as date) as activity_date,
+            2 as sessions_count
+    expect:
+      format: sql
+      rows: |
+        select
+          1 as user_id, 'pro' as plan, true as is_paid, true as is_active,
+          1 as active_days, 2 as total_sessions

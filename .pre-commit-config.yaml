@@ -1,0 +1,23 @@
+# Catches locally what CI would otherwise catch a few minutes later.
+#   uv tool install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+        # dbt's property files are plain YAML; the exclusion is for the target
+        # directory, which holds generated artefacts.
+        exclude: ^(target|dbt_packages)/
+      - id: check-merge-conflict
+      - id: detect-private-key
+
+  - repo: https://github.com/sqlfluff/sqlfluff
+    rev: 3.4.2
+    hooks:
+      - id: sqlfluff-lint
+        # The project's own .sqlfluff decides everything; this only has to find
+        # the files.
+        files: \.sql$
+        exclude: ^(target|dbt_packages|snapshots)/

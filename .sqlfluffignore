@@ -1,0 +1,9 @@
+.venv/
+target/
+dbt_packages/
+logs/
+sqlfluff_libs/
+# `{% snapshot %}` is a dbt block tag, not Jinja: the Jinja templater cannot
+# parse it, and the dbt templater needs a warehouse. The snapshot's SQL is a
+# plain column list, and `dbt parse` already validates it.
+snapshots/

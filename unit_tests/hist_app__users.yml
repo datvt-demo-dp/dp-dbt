@@ -1,0 +1,330 @@
+# Unit tests for the SCD2 logic.
+#
+# These are the tests that matter most in this repository: they pin down what
+# "a version" means with fixed inputs, so a change to `scd2_from_cdc` that
+# quietly drops a version, inverts a window or mishandles a delete fails here
+# rather than in a mart three months later.
+#
+# Inputs and expectations are written as SQL rather than dicts so every column's
+# type is explicit; a timestamp compared against a string literal is the usual
+# way a unit test passes for the wrong reason.
+#
+# `is_incremental` is overridden to false throughout: these exercise the logic,
+# and the incremental path is covered by `assert_scd2_versions_start_at_one`.
+
+unit_tests:
+  - name: scd2_single_insert_is_one_current_version
+    description: One landed change gives one version, current and not deleted.
+    model: hist_app__users
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_app__users')
+        format: sql
+        rows: |
+          select
+            1 as user_id, 'a@example.com' as email, 'A' as full_name,
+            'VN' as country_code, 'paid_search' as signup_channel,
+            'cmp_1' as acquisition_campaign_id, 'free' as plan, 'active' as status,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
+            cast(null as number) as _dlt_lsn,
+            cast(null as timestamp_ntz) as _dlt_deleted_ts,
+            '1700000000.0' as _dlt_load_id,
+            'id1' as _dlt_id
+    expect:
+      format: sql
+      rows: |
+        select
+          1 as user_id, 1 as version_number,
+          cast('2026-01-01 00:00:00' as timestamp_ntz) as valid_from,
+          cast('9999-12-31 23:59:59' as timestamp_ntz) as valid_to,
+          true as is_current, false as is_deleted, 'free' as plan
+
+  - name: scd2_tracked_change_opens_a_second_version
+    description: >
+      A plan change closes the first window exactly where the second opens, so
+      a point-in-time join has no gap and no overlap.
+    model: hist_app__users
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_app__users')
+        format: sql
+        rows: |
+          select
+            1 as user_id, 'a@example.com' as email, 'A' as full_name,
+            'VN' as country_code, 'paid_search' as signup_channel,
+            'cmp_1' as acquisition_campaign_id, 'free' as plan, 'active' as status,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
+            cast(null as number) as _dlt_lsn,
+            cast(null as timestamp_ntz) as _dlt_deleted_ts,
+            '1700000000.0' as _dlt_load_id, 'id1' as _dlt_id
+          union all
+          select
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'pro', 'active',
+            cast('2026-01-01 00:00:00' as timestamp_ntz),
+            cast('2026-02-01 09:30:00' as timestamp_ntz),
+            100, cast(null as timestamp_ntz), '1700000100.0', 'id2'
+    expect:
+      format: sql
+      rows: |
+        select
+          1 as user_id, 1 as version_number,
+          cast('2026-01-01 00:00:00' as timestamp_ntz) as valid_from,
+          cast('2026-02-01 09:30:00' as timestamp_ntz) as valid_to,
+          false as is_current, false as is_deleted, 'free' as plan
+        union all
+        select
+          1, 2,
+          cast('2026-02-01 09:30:00' as timestamp_ntz),
+          cast('9999-12-31 23:59:59' as timestamp_ntz),
+          true, false, 'pro'
+
+  - name: scd2_untracked_change_does_not_open_a_version
+    description: >
+      An email change is a change to the row but not to anything this history
+      tracks, so it must not inflate the version count.
+    model: hist_app__users
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_app__users')
+        format: sql
+        rows: |
+          select
+            1 as user_id, 'old@example.com' as email, 'A' as full_name,
+            'VN' as country_code, 'paid_search' as signup_channel,
+            'cmp_1' as acquisition_campaign_id, 'free' as plan, 'active' as status,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
+            cast(null as number) as _dlt_lsn,
+            cast(null as timestamp_ntz) as _dlt_deleted_ts,
+            '1700000000.0' as _dlt_load_id, 'id1' as _dlt_id
+          union all
+          select
+            1, 'new@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'free', 'active',
+            cast('2026-01-01 00:00:00' as timestamp_ntz),
+            cast('2026-03-01 00:00:00' as timestamp_ntz),
+            200, cast(null as timestamp_ntz), '1700000200.0', 'id2'
+    expect:
+      format: sql
+      rows: |
+        select
+          1 as user_id, 1 as version_number, true as is_current,
+          cast('2026-01-01 00:00:00' as timestamp_ntz) as valid_from
+
+  - name: scd2_delete_closes_the_history
+    description: >
+      A hard delete is a version of its own, marked `is_deleted` and current.
+      The deletion timestamp wins over the row's stale `updated_at`, which
+      logical replication carries through from before the delete.
+    model: hist_app__users
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_app__users')
+        format: sql
+        rows: |
+          select
+            1 as user_id, 'a@example.com' as email, 'A' as full_name,
+            'VN' as country_code, 'paid_search' as signup_channel,
+            'cmp_1' as acquisition_campaign_id, 'pro' as plan, 'active' as status,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
+            cast(null as number) as _dlt_lsn,
+            cast(null as timestamp_ntz) as _dlt_deleted_ts,
+            '1700000000.0' as _dlt_load_id, 'id1' as _dlt_id
+          union all
+          select
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'pro', 'active',
+            cast('2026-01-01 00:00:00' as timestamp_ntz),
+            cast('2026-01-01 00:00:00' as timestamp_ntz),
+            300, cast('2026-04-01 12:00:00' as timestamp_ntz), '1700000300.0', 'id2'
+    expect:
+      format: sql
+      rows: |
+        select
+          1 as user_id, 1 as version_number, false as is_deleted, false as is_current,
+          cast('2026-01-01 00:00:00' as timestamp_ntz) as valid_from,
+          cast('2026-04-01 12:00:00' as timestamp_ntz) as valid_to
+        union all
+        select
+          1, 2, true, true,
+          cast('2026-04-01 12:00:00' as timestamp_ntz),
+          cast('9999-12-31 23:59:59' as timestamp_ntz)
+
+  - name: scd2_two_changes_in_one_batch_both_survive
+    description: >
+      The reason the landing zone is append-only. Both changes arrived in the
+      same load, and a merge landing table would have kept only the last.
+    model: hist_app__users
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_app__users')
+        format: sql
+        rows: |
+          select
+            1 as user_id, 'a@example.com' as email, 'A' as full_name,
+            'VN' as country_code, 'paid_search' as signup_channel,
+            'cmp_1' as acquisition_campaign_id, 'free' as plan, 'active' as status,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
+            10 as _dlt_lsn, cast(null as timestamp_ntz) as _dlt_deleted_ts,
+            '1700000000.0' as _dlt_load_id, 'id1' as _dlt_id
+          union all
+          select
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'starter', 'active',
+            cast('2026-01-01 00:00:00' as timestamp_ntz),
+            cast('2026-01-02 00:00:00' as timestamp_ntz),
+            20, cast(null as timestamp_ntz), '1700000000.0', 'id2'
+          union all
+          select
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'business', 'active',
+            cast('2026-01-01 00:00:00' as timestamp_ntz),
+            cast('2026-01-03 00:00:00' as timestamp_ntz),
+            30, cast(null as timestamp_ntz), '1700000000.0', 'id3'
+    expect:
+      format: sql
+      rows: |
+        select 1 as user_id, 1 as version_number, 'free' as plan, false as is_current
+        union all
+        select 1, 2, 'starter', false
+        union all
+        select 1, 3, 'business', true
+
+  - name: scd2_clock_skew_cannot_invert_a_window
+    description: >
+      The source's `updated_at` went backwards -- a backfill, a restated row or
+      clock skew. The window must still be non-decreasing, because a `valid_to`
+      earlier than its `valid_from` would corrupt every point-in-time join.
+    model: hist_app__users
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_app__users')
+        format: sql
+        rows: |
+          select
+            1 as user_id, 'a@example.com' as email, 'A' as full_name,
+            'VN' as country_code, 'paid_search' as signup_channel,
+            'cmp_1' as acquisition_campaign_id, 'free' as plan, 'active' as status,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
+            cast('2026-06-01 00:00:00' as timestamp_ntz) as updated_at,
+            10 as _dlt_lsn, cast(null as timestamp_ntz) as _dlt_deleted_ts,
+            '1700000000.0' as _dlt_load_id, 'id1' as _dlt_id
+          union all
+          select
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'pro', 'active',
+            cast('2026-01-01 00:00:00' as timestamp_ntz),
+            cast('2026-01-15 00:00:00' as timestamp_ntz),
+            20, cast(null as timestamp_ntz), '1700000000.0', 'id2'
+    expect:
+      format: sql
+      rows: |
+        select
+          1 as user_id, 1 as version_number,
+          cast('2026-06-01 00:00:00' as timestamp_ntz) as valid_from,
+          cast('2026-06-01 00:00:00' as timestamp_ntz) as valid_to,
+          false as is_current
+        union all
+        select
+          1, 2,
+          cast('2026-06-01 00:00:00' as timestamp_ntz),
+          cast('9999-12-31 23:59:59' as timestamp_ntz),
+          true
+
+  - name: scd2_initial_snapshot_sorts_before_changes
+    description: >
+      A snapshot row has no LSN. It is the oldest state known, so it must
+      become version 1 whatever order the rows arrive in.
+    model: hist_app__users
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_app__users')
+        format: sql
+        rows: |
+          select
+            1 as user_id, 'a@example.com' as email, 'A' as full_name,
+            'VN' as country_code, 'paid_search' as signup_channel,
+            'cmp_1' as acquisition_campaign_id, 'pro' as plan, 'active' as status,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
+            cast('2026-05-01 00:00:00' as timestamp_ntz) as updated_at,
+            500 as _dlt_lsn, cast(null as timestamp_ntz) as _dlt_deleted_ts,
+            '1700000500.0' as _dlt_load_id, 'id2' as _dlt_id
+          union all
+          select
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'free', 'active',
+            cast('2026-01-01 00:00:00' as timestamp_ntz),
+            cast('2026-01-01 00:00:00' as timestamp_ntz),
+            cast(null as number), cast(null as timestamp_ntz), '1700000000.0', 'id1'
+    expect:
+      format: sql
+      rows: |
+        select 1 as user_id, 1 as version_number, 'free' as plan, false as is_current
+        union all
+        select 1, 2, 'pro', true
+
+  - name: scd2_separate_keys_do_not_interfere
+    description: >
+      Versioning is per key. Two users changing at different times must not
+      borrow each other's windows -- the usual symptom of a missing
+      `partition by`.
+    model: hist_app__users
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_app__users')
+        format: sql
+        rows: |
+          select
+            1 as user_id, 'a@example.com' as email, 'A' as full_name,
+            'VN' as country_code, 'paid_search' as signup_channel,
+            cast(null as varchar) as acquisition_campaign_id,
+            'free' as plan, 'active' as status,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
+            cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
+            10 as _dlt_lsn, cast(null as timestamp_ntz) as _dlt_deleted_ts,
+            '1700000000.0' as _dlt_load_id, 'id1' as _dlt_id
+          union all
+          select
+            2, 'b@example.com', 'B', 'SG', 'organic', cast(null as varchar),
+            'free', 'active',
+            cast('2026-02-01 00:00:00' as timestamp_ntz),
+            cast('2026-02-01 00:00:00' as timestamp_ntz),
+            20, cast(null as timestamp_ntz), '1700000000.0', 'id2'
+          union all
+          select
+            1, 'a@example.com', 'A', 'VN', 'paid_search', cast(null as varchar),
+            'pro', 'active',
+            cast('2026-01-01 00:00:00' as timestamp_ntz),
+            cast('2026-03-01 00:00:00' as timestamp_ntz),
+            30, cast(null as timestamp_ntz), '1700000000.0', 'id3'
+    expect:
+      format: sql
+      rows: |
+        select
+          1 as user_id, 1 as version_number,
+          cast('2026-01-01 00:00:00' as timestamp_ntz) as valid_from,
+          cast('2026-03-01 00:00:00' as timestamp_ntz) as valid_to
+        union all
+        select
+          1, 2,
+          cast('2026-03-01 00:00:00' as timestamp_ntz),
+          cast('9999-12-31 23:59:59' as timestamp_ntz)
+        union all
+        select
+          2, 1,
+          cast('2026-02-01 00:00:00' as timestamp_ntz),
+          cast('9999-12-31 23:59:59' as timestamp_ntz)

@@ -1,0 +1,81 @@
+version: 2
+
+sources:
+  - name: landing
+    description: >
+      The append-only landing zone. Every row dlt has ever loaded is here,
+      including every intermediate version of a changed row and every deleted
+      row. Nothing downstream may assume one row per key.
+    database: "{{ env_var('DBT_SNOWFLAKE_DATABASE') }}"
+    schema: landing
+
+    config:
+      # dlt writes the load's start time as an epoch float in a string column.
+      # Freshness is measured from it rather than from a business timestamp, so
+      # it reports when the *platform* last heard from the source.
+      loaded_at_field: "to_timestamp_ntz(cast(_dlt_load_id as double))"
+
+    tables:
+      - name: users
+        description: Change log of `app.users` from Postgres logical replication.
+        config:
+          freshness:
+            warn_after: {count: 3, period: hour}
+            error_after: {count: 12, period: hour}
+        columns:
+          - name: user_id
+            description: Business key. Not unique here -- one row per change.
+          - name: _dlt_lsn
+            description: >
+              Postgres log sequence number of the change. NULL on rows that came
+              from the initial snapshot, which therefore sort first.
+          - name: _dlt_deleted_ts
+            description: >
+              Set when the change was a DELETE. The row keeps its last known
+              values, because the source table has REPLICA IDENTITY FULL.
+
+      - name: subscriptions
+        description: Change log of `app.subscriptions`.
+        config:
+          freshness:
+            warn_after: {count: 3, period: hour}
+            error_after: {count: 12, period: hour}
+
+      - name: sessions
+        description: >
+          Change log of `app.sessions`. The application never updates a session
+          once it has ended, so in practice this is an insert-only stream.
+        config:
+          freshness:
+            warn_after: {count: 3, period: hour}
+            error_after: {count: 12, period: hour}
+
+      - name: events
+        description: Change log of `app.events`. Insert-only in practice.
+        config:
+          freshness:
+            warn_after: {count: 3, period: hour}
+            error_after: {count: 12, period: hour}
+
+      - name: ads_campaigns
+        description: >
+          Advertising campaign metadata. The API filter is inclusive at its
+          boundary, so the campaign on the high-water mark lands again on the
+          next run.
+        config:
+          freshness:
+            warn_after: {count: 12, period: hour}
+            error_after: {count: 36, period: hour}
+
+      - name: ads_campaign_daily_stats
+        description: >
+          Daily campaign performance. Recent days are restated by the platform,
+          so the same (campaign, day) appears more than once with an increasing
+          `revision`.
+        config:
+          freshness:
+            warn_after: {count: 12, period: hour}
+            error_after: {count: 36, period: hour}
+        columns:
+          - name: revision
+            description: Increments each time the platform restates the day.

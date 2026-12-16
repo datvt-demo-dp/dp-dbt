@@ -1,0 +1,75 @@
+name: data_platform
+version: "0.1.0"
+config-version: 2
+
+profile: data_platform
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests", "unit_tests"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets: ["target", "dbt_packages"]
+
+# `require_generic_test_arguments_property` and friends keep the project on
+# dbt's current conventions rather than the deprecated ones.
+flags:
+  send_anonymous_usage_stats: false
+  require_explicit_package_overrides_for_builtin_materializations: true
+  source_freshness_run_project_hooks: true
+  # Fail rather than warn on the older YAML shapes, so the project cannot drift
+  # back onto conventions that dbt 2.0 removes.
+  require_generic_test_arguments_property: true
+  require_resource_names_without_spaces: true
+  require_batched_execution_for_custom_microbatch_strategy: true
+  state_modified_compare_more_than_schema: true
+
+vars:
+  # The landing zone is at-least-once by design, so every staging model
+  # deduplicates. This is how far back an incremental staging model looks for
+  # late-arriving or restated rows.
+  landing_lookback_days: 7
+  # Advertising platforms restate recent days; a day older than this is final.
+  ads_restatement_window_days: 7
+
+models:
+  data_platform:
+    +materialized: view
+    +on_schema_change: append_new_columns
+    staging:
+      +schema: staging
+      +materialized: view
+    raw_history:
+      +schema: raw_history
+      +materialized: incremental
+      # `delete+insert` lets an SCD2 model rebuild the complete history of only
+      # the keys that changed, which is what makes it replayable.
+      +incremental_strategy: delete+insert
+    intermediate:
+      +schema: intermediate
+      +materialized: ephemeral
+    marts:
+      +schema: marts
+      +materialized: table
+      core:
+        +materialized: table
+      retention:
+        +materialized: table
+      marketing:
+        +materialized: table
+
+snapshots:
+  data_platform:
+    +target_schema: snapshots
+    +snapshot_meta_column_names:
+      dbt_valid_from: valid_from
+      dbt_valid_to: valid_to
+      dbt_scd_id: version_id
+      dbt_updated_at: updated_at
+      dbt_is_deleted: is_deleted
+
+tests:
+  data_platform:
+    +store_failures: true
+    +schema: dbt_test_failures

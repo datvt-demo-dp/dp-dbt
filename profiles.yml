@@ -1,0 +1,39 @@
+# Connection profile. Every value comes from the environment, so this file is
+# safe to commit and identical in CI, in the dbt-runner container and on a
+# developer's machine.
+#
+# Key-pair authentication only: Snowflake has deprecated password
+# authentication for service users, and a key in Secrets Manager is easier to
+# rotate than a password in somebody's shell history.
+data_platform:
+  target: "{{ env_var('DBT_TARGET', 'nonprod') }}"
+  outputs:
+    nonprod: &snowflake
+      type: snowflake
+      account: "{{ env_var('DBT_SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('DBT_SNOWFLAKE_USER') }}"
+      role: "{{ env_var('DBT_SNOWFLAKE_ROLE') }}"
+      warehouse: "{{ env_var('DBT_SNOWFLAKE_WAREHOUSE') }}"
+      database: "{{ env_var('DBT_SNOWFLAKE_DATABASE') }}"
+      schema: "{{ env_var('DBT_SNOWFLAKE_SCHEMA', 'marts') }}"
+      private_key: "{{ env_var('DBT_SNOWFLAKE_PRIVATE_KEY') }}"
+      private_key_passphrase: "{{ env_var('DBT_SNOWFLAKE_PRIVATE_KEY_PASSPHRASE', '') }}"
+      threads: "{{ env_var('DBT_THREADS', '8') | int }}"
+      client_session_keep_alive: false
+      # Fail rather than hang: a query that runs this long is a bug, and a
+      # runaway query on a Snowflake trial burns the credit budget.
+      query_tag: "dbt-{{ env_var('DBT_TARGET', 'nonprod') }}"
+      retry_on_database_errors: true
+      retry_all: false
+      connect_retries: 2
+      connect_timeout: 30
+
+    prod:
+      <<: *snowflake
+
+    # Used by pull-request builds. Identical to nonprod but every model is
+    # written into a throwaway schema, which the PR-close workflow drops.
+    ci:
+      <<: *snowflake
+      schema: "{{ env_var('DBT_SNOWFLAKE_SCHEMA', 'dbt_ci') }}"
+      threads: "{{ env_var('DBT_THREADS', '12') | int }}"

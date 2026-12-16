@@ -1,0 +1,91 @@
+version: 2
+
+models:
+  - name: hist_app__users
+    description: >
+      Type 2 history of every user, derived from the CDC log. One row per user
+      per version, with `[valid_from, valid_to)` and `is_current`. Deleted users
+      keep a final version marked `is_deleted`.
+    columns:
+      - name: version_id
+        description: Surrogate key over (user_id, version_number).
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests: [not_null]
+      - name: version_number
+        description: 1 for the first version, incrementing with each real change.
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+      - name: valid_from
+        data_tests: [not_null]
+      - name: valid_to
+        description: Exclusive. 9999-12-31 for the current version.
+        data_tests: [not_null]
+      - name: is_current
+        data_tests: [not_null]
+      - name: is_deleted
+        description: True when the final change for this key was a DELETE.
+        data_tests: [not_null]
+      - name: row_hash
+        description: >
+          Hash of the tracked columns. Two consecutive versions of one key can
+          never share it -- that is what makes a version a real change.
+        data_tests: [not_null]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [user_id, version_number]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "valid_to >= valid_from"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "(is_current and valid_to = cast('9999-12-31 23:59:59' as timestamp_ntz)) or (not is_current and valid_to < cast('9999-12-31 23:59:59' as timestamp_ntz))"
+
+  - name: hist_app__subscriptions
+    description: Type 2 history of every subscription, derived from the CDC log.
+    columns:
+      - name: version_id
+        data_tests: [unique, not_null]
+      - name: subscription_id
+        data_tests: [not_null]
+      - name: user_id
+        data_tests: [not_null]
+      - name: version_number
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null]
+      - name: valid_to
+        data_tests: [not_null]
+      - name: is_current
+        data_tests: [not_null]
+      - name: mrr_usd
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [subscription_id, version_number]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "valid_to >= valid_from"
+
+snapshots:
+  - name: ads_campaigns_snapshot
+    description: >
+      Type 2 history of advertising campaigns, built with a dbt snapshot
+      deliberately, to contrast the two approaches. The API has no change log,
+      so polling is the only option and the snapshot's limits match the
+      source's.
+    columns:
+      - name: version_id
+        data_tests: [unique, not_null]
+      - name: campaign_id
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null]

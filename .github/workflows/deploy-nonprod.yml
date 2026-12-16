@@ -1,0 +1,33 @@
+name: Deploy nonprod
+
+on:
+  push:
+    branches: [nonprod]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-nonprod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  wait-for-ci:
+    name: Wait for CI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: lewagon/wait-on-check-action@v1.4.0
+        with:
+          ref: ${{ github.sha }}
+          check-regexp: '^(Parse and lint|Build the dbt-runner image).*'
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          wait-interval: 20
+          allowed-conclusions: success
+
+  deploy:
+    needs: wait-for-ci
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: nonprod
+    secrets: inherit

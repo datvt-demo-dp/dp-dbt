@@ -1,0 +1,23 @@
+[project]
+name = "data-platform-dbt"
+version = "0.1.0"
+description = "dbt models for the AWS + Snowflake data platform"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "dbt-core>=1.12.8,<1.13",
+    "dbt-snowflake>=1.12.6,<1.13",
+]
+
+[dependency-groups]
+dev = [
+    # sqlfluff runs with the *jinja* templater, not `sqlfluff-templater-dbt`:
+    # the dbt templater needs a live warehouse connection, which would make
+    # linting impossible without credentials. See .sqlfluff.
+    "sqlfluff>=3.2",
+    "pre-commit>=4.0",
+]
+
+[tool.uv]
+# This is a dbt project, not a Python package: there is nothing to build and
+# nothing to import. Without this, `uv sync` tries to build it as one.
+package = false

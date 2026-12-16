@@ -1,0 +1,14 @@
+.venv/
+.git/
+.github/
+target/
+dbt_packages/
+logs/
+sqlfluff_libs/
+scripts/
+*.md
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
