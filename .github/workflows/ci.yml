@@ -154,7 +154,14 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # `driver: docker` uses the daemon's own builder instead of starting a
+      # buildkit container, which would first be pulled from Docker Hub and
+      # rate-limited with it. It costs the GitHub Actions layer cache, because
+      # the docker driver cannot export one -- a slower build in exchange for a
+      # build that does not depend on Docker Hub having room for us.
       - uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
 
       - name: Log in to GHCR
         if: github.event_name == 'push'
@@ -182,8 +189,6 @@ jobs:
           load: ${{ github.event_name != 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=dbt
-          cache-to: type=gha,mode=max,scope=dbt
           provenance: false
 
       - name: Scan the image
