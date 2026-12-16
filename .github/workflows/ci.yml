@@ -168,6 +168,7 @@ jobs:
           provenance: false
 
       - name: Scan the image
+        id: scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository_owner }}/data-platform-dbt:sha-${{ github.sha }}
@@ -176,7 +177,12 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
 
-      - if: always()
+      - name: Publish the scan result
+        # Only when the scan actually produced a file. `always()` uploaded a
+        # SARIF that was never written whenever an earlier step failed, adding a
+        # second "Path does not exist" error on top of the real one and burying
+        # it.
+        if: ${{ !cancelled() && steps.scan.conclusion == 'success' }}
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: trivy.sarif
