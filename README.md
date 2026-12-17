@@ -6,8 +6,9 @@ platform.
 | Repository | Holds |
 | --- | --- |
 | [`data-platform-infra`](https://github.com/il-demo-datvt/data-platform-infra) | Terraform for AWS and Snowflake |
-| [`data-platform-pipelines`](https://github.com/il-demo-datvt/data-platform-pipelines) | dlt ingestion, mock sources, Airflow |
+| [`data-platform-pipelines`](https://github.com/il-demo-datvt/data-platform-pipelines) | dlt ingestion and Airflow |
 | **`data-platform-dbt`** | this repository |
+| [`data-platform-simulators`](https://github.com/vuthanhdatt/data-platform-simulators) | the simulated sources that fill the landing zone |
 
 ## The shape of the warehouse
 
