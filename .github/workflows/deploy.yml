@@ -81,6 +81,10 @@ jobs:
       # with the code that was just merged rather than waiting for a schedule.
       - name: Build the warehouse
         run: |
+          # The snapshot reads a staging model, so on a fresh environment that
+          # model has to exist before the snapshot can run. Cheap and idempotent
+          # afterwards: staging models are views.
+          uv run dbt build --select +ads_campaigns_snapshot --exclude "resource_type:snapshot"
           uv run dbt snapshot
           uv run dbt build --exclude "resource_type:snapshot"
 
