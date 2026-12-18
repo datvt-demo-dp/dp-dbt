@@ -52,7 +52,12 @@ COPY --chown=dbt:dbt unit_tests ./unit_tests
 
 # Packages are vendored into the image so a run never depends on dbt Hub being
 # reachable, and so the image is a complete, reproducible artefact.
-RUN dbt deps --no-version-check && chown -R dbt:dbt /app/dbt_packages
+# `dbt deps` runs as root with DBT_LOG_PATH and DBT_TARGET_PATH already set, so
+# it leaves a root-owned /tmp/logs behind that the `dbt` user cannot write to.
+# Remove it: dbt creates both directories itself, as the user that runs it.
+RUN dbt deps --no-version-check \
+    && chown -R dbt:dbt /app/dbt_packages \
+    && rm -rf /tmp/logs /tmp/target
 
 USER dbt
 
