@@ -27,5 +27,6 @@
 
 {#- The same value as a timestamp: when the platform observed the row. -#}
 {% macro dlt_loaded_at(column_name='_dlt_load_id') -%}
-    to_timestamp_ntz(cast({{ column_name }} as double))
+    {#- number(38,6), not double: Snowflake's to_timestamp_ntz rejects a FLOAT. -#}
+    to_timestamp_ntz(cast({{ column_name }} as number(38, 6)))
 {%- endmacro %}

@@ -13,7 +13,7 @@ sources:
       # dlt writes the load's start time as an epoch float in a string column.
       # Freshness is measured from it rather than from a business timestamp, so
       # it reports when the *platform* last heard from the source.
-      loaded_at_field: "to_timestamp_ntz(cast(_dlt_load_id as double))"
+      loaded_at_field: "to_timestamp_ntz(cast(_dlt_load_id as number(38, 6)))"
 
     tables:
       - name: users
