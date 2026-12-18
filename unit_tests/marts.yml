@@ -27,35 +27,73 @@ unit_tests:
           union all
           select 1, cast('2026-01-05' as date), 1
     expect:
-      format: sql
-      rows: |
-        select
-          cast('2026-01-05' as date) as cohort_week, 0 as weeks_since_signup,
-          2 as cohort_users, 2 as active_users, 1.0 as retention_rate
-        union all
-        select cast('2026-01-05' as date), 1, 2, 1, 0.5
-        union all
-        select cast('2026-01-05' as date), 2, 2, 0, 0.0
-        union all
-        select cast('2026-01-05' as date), 3, 2, 0, 0.0
-        union all
-        select cast('2026-01-05' as date), 4, 2, 0, 0.0
-        union all
-        select cast('2026-01-05' as date), 5, 2, 0, 0.0
-        union all
-        select cast('2026-01-05' as date), 6, 2, 0, 0.0
-        union all
-        select cast('2026-01-05' as date), 7, 2, 0, 0.0
-        union all
-        select cast('2026-01-05' as date), 8, 2, 0, 0.0
-        union all
-        select cast('2026-01-05' as date), 9, 2, 0, 0.0
-        union all
-        select cast('2026-01-05' as date), 10, 2, 0, 0.0
-        union all
-        select cast('2026-01-05' as date), 11, 2, 0, 0.0
-        union all
-        select cast('2026-01-05' as date), 12, 2, 0, 0.0
+      format: dict
+      rows:
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 0
+          cohort_users: 2
+          active_users: 2
+          retention_rate: 1.0
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 1
+          cohort_users: 2
+          active_users: 1
+          retention_rate: 0.5
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 2
+          cohort_users: 2
+          active_users: 0
+          retention_rate: 0.0
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 3
+          cohort_users: 2
+          active_users: 0
+          retention_rate: 0.0
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 4
+          cohort_users: 2
+          active_users: 0
+          retention_rate: 0.0
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 5
+          cohort_users: 2
+          active_users: 0
+          retention_rate: 0.0
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 6
+          cohort_users: 2
+          active_users: 0
+          retention_rate: 0.0
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 7
+          cohort_users: 2
+          active_users: 0
+          retention_rate: 0.0
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 8
+          cohort_users: 2
+          active_users: 0
+          retention_rate: 0.0
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 9
+          cohort_users: 2
+          active_users: 0
+          retention_rate: 0.0
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 10
+          cohort_users: 2
+          active_users: 0
+          retention_rate: 0.0
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 11
+          cohort_users: 2
+          active_users: 0
+          retention_rate: 0.0
+        - cohort_week: '2026-01-05'
+          weeks_since_signup: 12
+          cohort_users: 2
+          active_users: 0
+          retention_rate: 0.0
 
   - name: campaign_roi_divides_by_zero_safely
     description: >
@@ -81,13 +119,13 @@ unit_tests:
             0 as signups, 0 as converted_signups, 0 as still_paying,
             cast(0 as decimal(14,2)) as current_mrr_usd, true as is_final
     expect:
-      format: sql
-      rows: |
-        select
-          'cmp_1' as campaign_id, cast(250.00 as decimal(14,2)) as spend_usd,
-          0 as signups,
-          cast(null as decimal(38,6)) as cost_per_signup_usd,
-          cast(null as decimal(38,6)) as customer_acquisition_cost_usd
+      format: dict
+      rows:
+        - campaign_id: 'cmp_1'
+          spend_usd: 250.00
+          signups: 0
+          cost_per_signup_usd: null
+          customer_acquisition_cost_usd: null
 
   - name: campaign_roi_computes_cac_and_payback
     description: >
@@ -118,19 +156,18 @@ unit_tests:
             cast(250.00 as decimal(14,2)), 6, 1, 8, 2, 2,
             cast(40.00 as decimal(14,2)), true
     expect:
-      format: sql
-      rows: |
-        select
-          'cmp_1' as campaign_id,
-          cast(400.00 as decimal(14,2)) as spend_usd,
-          20 as signups,
-          5 as converted_signups,
-          cast(100.00 as decimal(14,2)) as current_mrr_usd,
-          14 as platform_conversions,
-          9 as attribution_gap,
-          cast(20.0 as decimal(38,6)) as cost_per_signup_usd,
-          cast(80.0 as decimal(38,6)) as customer_acquisition_cost_usd,
-          cast(3.0 as decimal(38,6)) as annual_return_on_ad_spend
+      format: dict
+      rows:
+        - campaign_id: 'cmp_1'
+          spend_usd: 400.00
+          signups: 20
+          converted_signups: 5
+          current_mrr_usd: 100.00
+          platform_conversions: 14
+          attribution_gap: 9
+          cost_per_signup_usd: 20.000000
+          customer_acquisition_cost_usd: 80.000000
+          annual_return_on_ad_spend: 3.000000
 
   - name: dim_users_excludes_deleted_users
     description: >
@@ -175,8 +212,11 @@ unit_tests:
             1 as user_id, cast('2026-01-02' as date) as activity_date,
             2 as sessions_count
     expect:
-      format: sql
-      rows: |
-        select
-          1 as user_id, 'pro' as plan, true as is_paid, true as is_active,
-          1 as active_days, 2 as total_sessions
+      format: dict
+      rows:
+        - user_id: 1
+          plan: 'pro'
+          is_paid: true
+          is_active: true
+          active_days: 1
+          total_sessions: 2
