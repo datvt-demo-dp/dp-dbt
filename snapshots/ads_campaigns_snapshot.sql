@@ -46,5 +46,14 @@ select
     created_at,
     updated_at
 from {{ ref('stg_ads__campaigns') }}
+-- A snapshot needs exactly one row per `unique_key`: it is the campaign's state
+-- *now*, and the snapshot itself accumulates the versions run after run. Staging
+-- keeps every version it has seen, so without this a campaign that changed
+-- between two polls puts two rows on one key and the MERGE fails with
+-- "Duplicate row detected during DML action".
+qualify row_number() over (
+    partition by campaign_id
+    order by updated_at desc
+) = 1
 
 {% endsnapshot %}
