@@ -55,7 +55,6 @@ by_campaign as (
 
     select
         acquisition_campaign_id as campaign_id,
-        signup_channel,
         count(*) as users,
         count_if(is_paid_now) as paying_users,
         {%- for week in retention_milestones %}
@@ -67,7 +66,11 @@ by_campaign as (
         ) as users_old_enough_to_judge
     from user_retention
     where acquisition_campaign_id is not null
-    group by acquisition_campaign_id, signup_channel
+    -- One row per campaign. This used to group by signup channel as well, which
+    -- gave a campaign a row per channel; the spend joined on below is the whole
+    -- campaign's, so dividing it by one channel's retained users overstated
+    -- cost_per_retained_user_usd, and the `unique` test on campaign_id caught it.
+    group by acquisition_campaign_id
 
 )
 
@@ -77,7 +80,6 @@ select
     campaigns.channel,
     campaigns.objective,
     campaigns.country_code,
-    by_campaign.signup_channel,
 
     by_campaign.users,
     by_campaign.paying_users,
