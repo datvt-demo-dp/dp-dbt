@@ -79,8 +79,9 @@ def main() -> int:
     description = "\n".join(lines)[:4000]
     print(description)
 
-    if not webhook:
-        print("DISCORD_WEBHOOK_URL is not set; not posting.", file=sys.stderr)
+    # Terraform seeds the secret with `replace-me`, so "set" has to mean "is a URL".
+    if not webhook or not webhook.startswith(("https://", "http://")):
+        print("DISCORD_WEBHOOK_URL is not a webhook URL; not posting.", file=sys.stderr)
         return 0
 
     try:
