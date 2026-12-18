@@ -23,14 +23,18 @@ with spend as (
 
 signups as (
 
+    -- Attribution is held per campaign, day, channel *and country*; this table
+    -- is per campaign per day. Joining it unrolled repeated each day's spend
+    -- once for every country that signed up, double-counting it.
     select
         campaign_id,
         signup_date,
-        signups,
-        converted_signups,
-        still_paying,
-        current_mrr_usd
+        sum(signups) as signups,
+        sum(converted_signups) as converted_signups,
+        sum(still_paying) as still_paying,
+        sum(current_mrr_usd) as current_mrr_usd
     from {{ ref('int_signup_attribution') }}
+    group by campaign_id, signup_date
 
 )
 
