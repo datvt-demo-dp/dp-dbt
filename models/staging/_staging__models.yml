@@ -16,7 +16,9 @@ models:
           - not_null
           - dbt_expectations.expect_column_values_to_match_regex:
               arguments:
-                regex: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+                # Doubled backslashes: Snowflake string literals treat a lone `\s` as
+                # a plain `s`, which made every address containing an `s` fail.
+                regex: '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'
               config:
                 severity: warn
       - name: country_code
