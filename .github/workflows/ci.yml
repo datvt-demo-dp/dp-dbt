@@ -91,6 +91,13 @@ jobs:
         id: manifest
         run: ./scripts/manifest.sh download nonprod
 
+      # `dbt build` creates its schema but `dbt test` does not, and a unit test
+      # materialises its inputs as views in it. Without this a new pull request
+      # -- or one that changes no model -- fails every unit test with "Schema
+      # DBT_PR_n does not exist".
+      - name: Create the pull request's schema
+        run: uv run dbt run-operation create_pr_schema
+
       # Unit tests need no warehouse data, only the models' schemas, so they run
       # before anything is built: a broken SCD2 rule should not wait behind a
       # table build.
