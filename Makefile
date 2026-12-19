@@ -94,7 +94,7 @@ workspace-check: $(VENV) ## Compare your workspace marts with the simulator's an
 	DEV_PREFIX=$(DEV_PREFIX) DEV_KEY=$(DEV_KEY) $(VENV)/bin/python scripts/check_answer_key.py
 
 .PHONY: dashboard
-dashboard: $(VENV) ## Build the workspace retention dashboard in the local Metabase
+dashboard: $(VENV) ## Build the ROAS and workspace dashboards in the local Metabase
 	DEV_PREFIX=$(DEV_PREFIX) DEV_KEY=$(DEV_KEY) $(VENV)/bin/python scripts/metabase_dashboard.py
 
 .PHONY: docs

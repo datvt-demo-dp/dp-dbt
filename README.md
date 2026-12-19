@@ -184,7 +184,8 @@ are on for the `local` target only, until nonprod lands their tables
 (`--vars 'enable_workspace: true'` turns them on elsewhere).
 
 `make workspace-check` compares the marts with the simulator's answer key.
-`make dashboard` builds their dashboard in the local Metabase, reading
+`make dashboard` builds their dashboard, and the return-on-ad-spend one, in the
+local Metabase, reading
 `DAT_DEV_MARTS`. It needs `METABASE_API_KEY=...` in `.env.metabase`.
 
 The findings are in [docs/retention-report.md](docs/retention-report.md).

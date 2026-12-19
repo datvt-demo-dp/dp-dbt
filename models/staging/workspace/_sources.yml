@@ -3,7 +3,7 @@ version: 2
 sources:
   - name: workspace_landing
     description: >
-      The simulated team workspace product (`simulators-workspace` in
+      The simulated team workspace product (`simulators-appdb` in
       data-platform-simulators), landed by the same CDC pipeline as the
       application database. Append-only, like every landing table. No freshness
       checks: the source is a fixed history that nothing keeps moving.
