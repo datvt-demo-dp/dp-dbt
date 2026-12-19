@@ -28,7 +28,10 @@ sources:
           - name: _dlt_lsn
             description: >
               Postgres log sequence number of the change. NULL on rows that came
-              from the initial snapshot, which therefore sort first.
+              from the initial snapshot or from the backfill of a table added
+              later, which therefore sort first: any streamed change to the same
+              key replaces them, and an overlap with one is dropped by the hash
+              comparison.
           - name: _dlt_deleted_ts
             description: >
               Set when the change was a DELETE. The row keeps its last known
