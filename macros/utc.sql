@@ -13,8 +13,17 @@
     cast(convert_timezone('UTC', {{ column_name }}) as date)
 {%- endmacro %}
 
+{#-
+    Today, or DBT_AS_OF_DATE when it is set. A fixed dataset needs a fixed
+    today, or its newest cohorts change in every chart as real days pass.
+-#}
 {% macro utc_today() -%}
-    {{ utc_date('current_timestamp()') }}
+    {%- set as_of = env_var('DBT_AS_OF_DATE', '') -%}
+    {%- if as_of -%}
+        cast('{{ as_of }}' as date)
+    {%- else -%}
+        {{ utc_date('current_timestamp()') }}
+    {%- endif -%}
 {%- endmacro %}
 
 {#-

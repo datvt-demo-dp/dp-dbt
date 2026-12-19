@@ -40,6 +40,10 @@ apply_dbt_builtins = true
 library_path = sqlfluff_libs
 load_macros_from_path = macros
 
+[sqlfluff:templater:jinja:macros]
+# Not among the dbt builtins above. Linting never needs the real environment.
+env_var = {% macro env_var(name, default='') %}{{ default }}{% endmacro %}
+
 [sqlfluff:rules:capitalisation.keywords]
 capitalisation_policy = lower
 

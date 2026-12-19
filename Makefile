@@ -75,10 +75,14 @@ DEV_PREFIX ?= dat_dev
 LANDING_SCHEMA ?= $(DEV_PREFIX)_landing
 DEV_KEY ?= ../data-platform-infra/.keys/snowflake_$(DEV_PREFIX)_key.p8
 ARGS ?= build
+# Optional and git-ignored. DBT_AS_OF_DATE=2026-12-01 there fixes what the
+# models call today, for a dataset that has stopped moving.
+-include .env.dev
 
 .PHONY: dev
 dev: $(VENV) ## dbt against your own schemas: make dev ARGS="build --select tag:workspace"
 	DBT_TARGET=local DBT_DEV_PREFIX=$(DEV_PREFIX) DBT_LANDING_SCHEMA=$(LANDING_SCHEMA) \
+	DBT_AS_OF_DATE=$(DBT_AS_OF_DATE) \
 	DBT_SNOWFLAKE_ACCOUNT=HJLFWEB-HO45750 DBT_SNOWFLAKE_DATABASE=NONPROD \
 	DBT_SNOWFLAKE_USER=$(DEV_PREFIX) DBT_SNOWFLAKE_ROLE=NONPROD_DEVELOPER \
 	DBT_SNOWFLAKE_WAREHOUSE=NONPROD_TRANSFORMING_WH \
