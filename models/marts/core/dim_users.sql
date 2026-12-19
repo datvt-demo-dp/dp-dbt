@@ -14,6 +14,8 @@
     exist. The history of the ones who no longer do is in
     `hist_app__users`, where `is_deleted` marks them -- a deletion is a fact
     about a user, not a reason to lose them.
+
+    No name and no raw email address: the reporting role reads this schema.
 */
 
 with current_users as (
@@ -21,7 +23,6 @@ with current_users as (
     select
         user_id,
         email,
-        full_name,
         country_code,
         signup_channel,
         acquisition_campaign_id,
@@ -63,8 +64,10 @@ engagement as (
 
 select
     current_users.user_id,
-    current_users.email,
-    current_users.full_name,
+    -- Enough to count people or match an ad platform's audience list, without
+    -- letting a report reader see who they are. Pseudonymous, not anonymous:
+    -- anyone who already has an address can hash it and look for it.
+    sha2(current_users.email, 256) as email_hash,
     current_users.country_code,
     current_users.signup_channel,
     current_users.acquisition_campaign_id,

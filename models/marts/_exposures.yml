@@ -1,0 +1,39 @@
+version: 2
+
+# What reads the marts, so lineage runs from a source table to a chart:
+#   dbt ls --select +exposure:return_on_ad_spend
+exposures:
+  - name: return_on_ad_spend
+    label: Return on ad spend
+    type: dashboard
+    maturity: medium
+    description: >
+      Which campaigns deserve more budget. Built by `make dashboard` in the
+      local Metabase.
+    depends_on:
+      - ref('mart_campaign_roi')
+      - ref('mart_acquisition_retention')
+      - ref('fct_campaign_performance_daily')
+    owner:
+      name: Analytics engineering
+
+  - name: workspace_retention
+    label: Workspace retention
+    type: dashboard
+    maturity: medium
+    description: >
+      Whether workspaces stay, and what that does to revenue. Built by
+      `make dashboard` in the local Metabase.
+    config:
+      # On and off with the models it reads.
+      enabled: "{{ target.name == 'local' or var('enable_workspace', false) }}"
+    depends_on:
+      - ref('mart_member_retention')
+      - ref('mart_workspace_engagement_daily')
+      - ref('mart_workspace_magic_moment')
+      - ref('mart_workspace_retention_cohorts')
+      - ref('mart_workspace_retention_segments')
+      - ref('mart_workspace_revenue_monthly')
+      - ref('mart_workspace_revenue_retention')
+    owner:
+      name: Analytics engineering

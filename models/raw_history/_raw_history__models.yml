@@ -7,6 +7,12 @@ models:
       per version, with `[valid_from, valid_to)` and `is_current`. Deleted users
       keep a final version marked `is_deleted`.
     columns:
+      - name: email
+        config:
+          meta: {pii: true}
+      - name: full_name
+        config:
+          meta: {pii: true}
       - name: version_id
         description: Surrogate key over (user_id, version_number).
         data_tests: [unique, not_null]

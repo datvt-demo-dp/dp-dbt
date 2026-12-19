@@ -124,6 +124,13 @@ ranges, and the arithmetic relationships that should always hold —
 `active_users <= cohort_users`, `daily <= weekly <= monthly` active users, and
 retention that cannot increase with time.
 
+### Personal data
+
+Columns holding personal data carry `meta: {pii: true}` in the YAML of the
+staging and history models. `assert_no_personal_data_in_marts` fails if a column
+of the same name reaches the marts, the only schema the reporting role can read.
+`dim_users` has `email_hash` instead.
+
 ## The marts
 
 | Mart | Answers |

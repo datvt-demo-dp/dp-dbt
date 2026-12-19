@@ -11,7 +11,12 @@ models:
         data_tests: [unique, not_null]
       - name: user_id
         data_tests: [not_null]
+      - name: full_name
+        config:
+          meta: {pii: true}
       - name: email
+        config:
+          meta: {pii: true}
         data_tests:
           - not_null
           - dbt_expectations.expect_column_values_to_match_regex:
