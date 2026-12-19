@@ -79,7 +79,7 @@ make build       # models, data tests and unit tests
 
 ### Unit tests — `unit_tests/`
 
-12 unit tests, and the SCD2 ones are the most valuable thing in this
+The SCD2 unit tests are the most valuable thing in this
 repository. They pin down what "a version" means against fixed input, so a
 change to the macro that drops a version, inverts a window or mishandles a
 delete fails here rather than in a mart three months later:
@@ -118,7 +118,7 @@ restated advertising day survives into staging, and it is the highest.
 
 ### Data tests
 
-127 in all: uniqueness, not-null, accepted values, referential integrity,
+Uniqueness, not-null, accepted values, referential integrity,
 ranges, and the arithmetic relationships that should always hold —
 `clicks <= impressions`, `conversions <= clicks`,
 `active_users <= cohort_users`, `daily <= weekly <= monthly` active users, and
@@ -170,8 +170,8 @@ Your Snowflake user and key come from `scripts/snowflake-developer.sql` in
 `data-platform-infra`. Another developer sets `DEV_PREFIX`.
 
 **What `make check` does and does not prove.** `dbt parse` validates every
-Jinja template, every `ref` and `source`, all the YAML, and all 127 data tests
-and 12 unit tests. `sqlfluff lint` parses the rendered SQL as Snowflake — the
+Jinja template, every `ref` and `source`, all the YAML, and all the data
+and unit tests. `sqlfluff lint` parses the rendered SQL as Snowflake — the
 only check on the SQL itself that needs no warehouse, which is why the Jinja
 templater is configured with stubs in `sqlfluff_libs/` instead of the dbt
 templater. Neither executes anything: a model can parse and lint cleanly and
@@ -192,7 +192,7 @@ The findings are in [docs/retention-report.md](docs/retention-report.md).
 ## CI/CD
 
 ```
-feature/* ──PR──► nonprod ──(merge: deploy nonprod)──► PR ──► main ──(merge: deploy prod)
+feature/* ──PR──► nonprod ──(merge: deploy nonprod)──► PR ──► main ──(deploy prod: by hand)
 ```
 
 * **`static`** — parse and lint. No credentials at all, so a bad reference fails

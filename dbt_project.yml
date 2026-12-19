@@ -5,7 +5,6 @@ config-version: 2
 profile: data_platform
 
 model-paths: ["models"]
-analysis-paths: ["analyses"]
 test-paths: ["tests", "unit_tests"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
@@ -26,10 +25,6 @@ flags:
   state_modified_compare_more_than_schema: true
 
 vars:
-  # The landing zone is at-least-once by design, so every staging model
-  # deduplicates. This is how far back an incremental staging model looks for
-  # late-arriving or restated rows.
-  landing_lookback_days: 7
   # Advertising platforms restate recent days; a day older than this is final.
   ads_restatement_window_days: 7
 
@@ -58,14 +53,7 @@ models:
     marts:
       +schema: marts
       +materialized: table
-      core:
-        +materialized: table
-      retention:
-        +materialized: table
-      marketing:
-        +materialized: table
       workspace_retention:
-        +materialized: table
         +tags: ['workspace', 'marts']
         # Off unless asked for: no cloud environment lands these tables yet, so a
         # plain `dbt build` there would fail on the missing sources.
