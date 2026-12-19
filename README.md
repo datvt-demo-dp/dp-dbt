@@ -154,16 +154,20 @@ Two details worth knowing when reading these:
 
 ## Local development
 
-This project is **Snowflake-only**: there is no DuckDB target. The ingestion
-repository has one, so the ingestion path can be exercised offline, but the
-models are Snowflake SQL and are built against Snowflake.
+Local development builds in **your own schemas in the nonprod database**: every
+schema is prefixed with your name (`DAT_DEV_STAGING`, `DAT_DEV_MARTS`, ...), so
+nothing you do touches the shared ones.
 
 ```bash
-make install     # virtualenv and dbt packages
-make check       # parse + lint, no credentials needed
-cp .env.example .env   # then fill in DBT_SNOWFLAKE_*
-make build
+make install                                  # virtualenv and dbt packages
+make check                                    # parse + lint, no credentials needed
+make dev                                      # dbt build into dat_dev_*
+make dev ARGS="build --select tag:workspace"  # any dbt command
+make dev LANDING_SCHEMA=landing               # same, reading the shared landing data
 ```
+
+Your Snowflake user and key come from `scripts/snowflake-developer.sql` in
+`data-platform-infra`. Another developer sets `DEV_PREFIX`.
 
 **What `make check` does and does not prove.** `dbt parse` validates every
 Jinja template, every `ref` and `source`, all the YAML, and all 127 data tests
@@ -172,6 +176,18 @@ only check on the SQL itself that needs no warehouse, which is why the Jinja
 templater is configured with stubs in `sqlfluff_libs/` instead of the dbt
 templater. Neither executes anything: a model can parse and lint cleanly and
 still be wrong about the data. `make build` is the real gate.
+
+### The workspace product
+
+The models tagged `workspace` analyse the simulated team workspace product. They
+are on for the `local` target only, until nonprod lands their tables
+(`--vars 'enable_workspace: true'` turns them on elsewhere).
+
+`make workspace-check` compares the marts with the simulator's answer key.
+`make dashboard` builds their dashboard in the local Metabase, reading
+`DAT_DEV_MARTS`. It needs `METABASE_API_KEY=...` in `.env.metabase`.
+
+The findings are in [docs/retention-report.md](docs/retention-report.md).
 
 ## CI/CD
 

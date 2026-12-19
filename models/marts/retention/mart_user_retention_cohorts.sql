@@ -67,7 +67,7 @@ select
 
     -- A cohort only has a week N once week N has finished for it. Without this
     -- the newest cohorts look like a cliff in every chart.
-    dateadd('week', spine.weeks_since_signup + 1, spine.cohort_week) <= current_date()
+    dateadd('week', spine.weeks_since_signup + 1, spine.cohort_week) <= {{ utc_today() }}
         as is_complete
 
 from spine

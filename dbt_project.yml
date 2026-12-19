@@ -40,6 +40,9 @@ models:
     staging:
       +schema: staging
       +materialized: view
+      workspace:
+        +tags: ['workspace']
+        +enabled: "{{ target.name == 'local' or var('enable_workspace', false) }}"
     raw_history:
       +schema: raw_history
       +materialized: incremental
@@ -49,6 +52,9 @@ models:
     intermediate:
       +schema: intermediate
       +materialized: ephemeral
+      workspace:
+        +tags: ['workspace']
+        +enabled: "{{ target.name == 'local' or var('enable_workspace', false) }}"
     marts:
       +schema: marts
       +materialized: table
@@ -58,10 +64,17 @@ models:
         +materialized: table
       marketing:
         +materialized: table
+      workspace_retention:
+        +materialized: table
+        +tags: ['workspace', 'marts']
+        # Off unless asked for: no cloud environment lands these tables yet, so a
+        # plain `dbt build` there would fail on the missing sources.
+        +enabled: "{{ target.name == 'local' or var('enable_workspace', false) }}"
 
 snapshots:
   data_platform:
-    +target_schema: snapshots
+    # `target_schema` bypasses generate_schema_name, so the prefix goes here.
+    +target_schema: "{{ env_var('DBT_DEV_PREFIX') ~ '_snapshots' if target.name == 'local' else 'snapshots' }}"
     +snapshot_meta_column_names:
       dbt_valid_from: valid_from
       dbt_valid_to: valid_to

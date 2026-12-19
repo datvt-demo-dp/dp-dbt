@@ -1,0 +1,169 @@
+version: 2
+
+models:
+  - name: mart_workspace_retention_cohorts
+    description: >
+      The heatmap. Every (cohort, period) cell is present, zeros included.
+    columns:
+      - name: retention_rate
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "retention_rate is not null"
+      - name: opened_rate
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "opened_rate is not null"
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [cohort_month, period_number]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "active_workspaces <= opened_workspaces"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "opened_workspaces <= workspaces"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "period_number > 0 or active_workspaces = workspaces"
+
+  - name: mart_workspace_retention_segments
+    description: >
+      Retention curves pooled over completed cohorts, one slice at a time.
+    columns:
+      - name: retention_rate
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "retention_rate is not null"
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [dimension, dimension_value, period_number]
+
+  - name: mart_member_retention
+    description: >
+      D7, D30 and D90 retention of members.
+    columns:
+      - name: retention_rate
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "retention_rate is not null"
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [dimension, dimension_value, milestone_day]
+
+  - name: mart_workspace_revenue_retention
+    description: >
+      Net, gross, customer and usage retention of paying customers.
+    columns:
+      - name: gross_revenue_retention
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "gross_revenue_retention is not null"
+      - name: customer_retention
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "customer_retention is not null"
+      - name: usage_retention
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "usage_retention is not null"
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [first_paid_month, pricing_model, billing_period, period_number]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "gross_retained_mrr_usd <= mrr_usd"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "gross_retained_mrr_usd <= starting_mrr_usd"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "period_number > 0 or mrr_usd = starting_mrr_usd"
+
+  - name: mart_workspace_revenue_monthly
+    description: >
+      MRR at each month end, from new and from existing customers.
+    columns:
+      - name: existing_customer_share
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "existing_customer_share is not null"
+      - name: revenue_month
+        data_tests: [unique, not_null]
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "existing_customer_mrr_usd <= mrr_usd"
+
+  - name: mart_workspace_magic_moment
+    description: >
+      Retention in days 90-119 by messages sent in days 0-29.
+    columns:
+      - name: message_threshold
+        data_tests: [unique, not_null]
+      - name: retention_if_reached
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "retention_if_reached is not null"
+      - name: retention_if_missed
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "retention_if_missed is not null"
+      - name: sorted_correctly
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "sorted_correctly is not null"
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "reached_and_retained <= reached_workspaces"
+
+  - name: mart_workspace_engagement_daily
+    description: >
+      Daily, weekly and monthly active members, and stickiness.
+    columns:
+      - name: activity_date
+        data_tests: [unique, not_null]
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "daily_active_members <= weekly_active_members"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "weekly_active_members <= monthly_active_members"

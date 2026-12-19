@@ -85,7 +85,7 @@ select
     engagement.last_active_date,
     coalesce(engagement.active_days, 0) as active_days,
     coalesce(engagement.total_sessions, 0) as total_sessions,
-    datediff('day', cohorts.signup_date, current_date()) as days_since_signup
+    datediff('day', cohorts.signup_date, {{ utc_today() }}) as days_since_signup
 
 from current_users
 inner join cohorts

@@ -17,7 +17,6 @@ help: ## Show this help
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2}'
 
 $(VENV): pyproject.toml
-	uv venv -p 3.12 $(VENV)
 	uv sync --group dev
 	@touch $(VENV)
 
@@ -68,6 +67,35 @@ freshness: $(VENV) ## Check how stale the landing zone is
 .PHONY: full-refresh
 full-refresh: $(VENV) ## Rebuild every incremental model from the landing zone
 	$(DBT) build --full-refresh --exclude "resource_type:snapshot"
+
+# --- your own schemas in nonprod ---------------------------------------------
+# Same code, same database, schemas prefixed with yours. Reads your own landing
+# zone; LANDING_SCHEMA=landing reads the shared one instead.
+DEV_PREFIX ?= dat_dev
+LANDING_SCHEMA ?= $(DEV_PREFIX)_landing
+DEV_KEY ?= ../data-platform-infra/.keys/snowflake_$(DEV_PREFIX)_key.p8
+ARGS ?= build
+
+.PHONY: dev
+dev: $(VENV) ## dbt against your own schemas: make dev ARGS="build --select tag:workspace"
+	DBT_TARGET=local DBT_DEV_PREFIX=$(DEV_PREFIX) DBT_LANDING_SCHEMA=$(LANDING_SCHEMA) \
+	DBT_SNOWFLAKE_ACCOUNT=HJLFWEB-HO45750 DBT_SNOWFLAKE_DATABASE=NONPROD \
+	DBT_SNOWFLAKE_USER=$(DEV_PREFIX) DBT_SNOWFLAKE_ROLE=NONPROD_DEVELOPER \
+	DBT_SNOWFLAKE_WAREHOUSE=NONPROD_TRANSFORMING_WH \
+	DBT_SNOWFLAKE_PRIVATE_KEY="$$(cat $(DEV_KEY))" \
+	$(DBT) $(ARGS)
+
+.PHONY: image
+image: ## Build the dbt-runner image the local Airflow runs
+	docker build -f docker/Dockerfile -t data-platform/dbt-runner:local .
+
+.PHONY: workspace-check
+workspace-check: $(VENV) ## Compare your workspace marts with the simulator's answer key
+	DEV_PREFIX=$(DEV_PREFIX) DEV_KEY=$(DEV_KEY) $(VENV)/bin/python scripts/check_answer_key.py
+
+.PHONY: dashboard
+dashboard: $(VENV) ## Build the workspace retention dashboard in the local Metabase
+	DEV_PREFIX=$(DEV_PREFIX) DEV_KEY=$(DEV_KEY) $(VENV)/bin/python scripts/metabase_dashboard.py
 
 .PHONY: docs
 docs: $(VENV) ## Generate and serve the documentation site

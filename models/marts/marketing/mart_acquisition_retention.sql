@@ -62,7 +62,7 @@ by_campaign as (
         {%- endfor %}
         -- A cohort cannot be judged on week 12 before week 12 has happened.
         count_if(
-            dateadd('week', {{ retention_milestones | max }} + 1, cohort_week) <= current_date()
+            dateadd('week', {{ retention_milestones | max }} + 1, cohort_week) <= {{ utc_today() }}
         ) as users_old_enough_to_judge
     from user_retention
     where acquisition_campaign_id is not null

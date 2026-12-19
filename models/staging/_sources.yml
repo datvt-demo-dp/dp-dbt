@@ -7,7 +7,7 @@ sources:
       including every intermediate version of a changed row and every deleted
       row. Nothing downstream may assume one row per key.
     database: "{{ env_var('DBT_SNOWFLAKE_DATABASE') }}"
-    schema: landing
+    schema: "{{ env_var('DBT_LANDING_SCHEMA', 'landing') }}"
 
     config:
       # dlt writes the load's start time as an epoch float in a string column.

@@ -64,7 +64,7 @@ select
     {{ dbt_utils.safe_divide('spend.spend_usd', 'signups.signups') }} as cost_per_signup,
 
     spend.stat_date < dateadd(
-        'day', -{{ var('ads_restatement_window_days') }}, current_date()
+        'day', -{{ var('ads_restatement_window_days') }}, {{ utc_today() }}
     ) as is_final
 
 from spend

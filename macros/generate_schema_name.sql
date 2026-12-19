@@ -6,7 +6,10 @@
     warehouse layout matches the pipeline's own vocabulary: LANDING,
     RAW_HISTORY, SNAPSHOTS, STAGING, INTERMEDIATE, MARTS.
 
-    The `ci` target is the exception. A pull-request build must not write into
+    On `local` each one is prefixed with the developer's own name, so
+    DAT_DEV_MARTS sits beside MARTS and cannot be confused with it.
+
+    The `ci` target is the other exception. A pull-request build must not write into
     the shared nonprod schemas, so there every model goes into one throwaway
     schema named after the pull request, which is dropped when it closes.
 -#}
@@ -15,6 +18,9 @@
 
     {%- if target.name == 'ci' -%}
         {{ default_schema | trim }}
+
+    {%- elif target.name == 'local' -%}
+        {{ env_var('DBT_DEV_PREFIX') }}_{{ custom_schema_name or default_schema | trim }}
 
     {%- elif custom_schema_name is none -%}
         {{ default_schema | trim }}

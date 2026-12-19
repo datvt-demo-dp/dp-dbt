@@ -51,8 +51,8 @@ from stats
 left join campaign_history
     on stats.campaign_id = campaign_history.campaign_id
     -- Point-in-time join: the version that was in force on the stat date.
-        and cast(stats.stat_date as timestamp_ntz) >= campaign_history.valid_from
+        and cast(stats.stat_date as timestamp_ntz) >= {{ utc_timestamp('campaign_history.valid_from') }}
         and cast(stats.stat_date as timestamp_ntz) < coalesce(
-            campaign_history.valid_to,
+            {{ utc_timestamp('campaign_history.valid_to') }},
             cast('9999-12-31 23:59:59' as timestamp_ntz)
         )

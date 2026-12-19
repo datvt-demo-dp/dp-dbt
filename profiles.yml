@@ -37,3 +37,8 @@ data_platform:
       <<: *snowflake
       schema: "{{ env_var('DBT_SNOWFLAKE_SCHEMA', 'dbt_ci') }}"
       threads: "{{ env_var('DBT_THREADS', '12') | int }}"
+
+    # A developer's own copy of the platform, inside the nonprod database: every
+    # schema is prefixed with DBT_DEV_PREFIX (see generate_schema_name).
+    local:
+      <<: *snowflake

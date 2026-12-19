@@ -14,7 +14,7 @@ select
     sessions.device,
     sessions.started_at,
     sessions.ended_at,
-    cast(sessions.started_at as date) as session_date,
+    {{ utc_date('sessions.started_at') }} as session_date,
     sessions.duration_seconds,
 
     cohorts.signup_date,
@@ -23,7 +23,7 @@ select
     cohorts.acquisition_campaign_id,
     cohorts.country_code,
 
-    datediff('day', cohorts.signup_date, cast(sessions.started_at as date))
+    datediff('day', cohorts.signup_date, {{ utc_date('sessions.started_at') }})
         as days_since_signup
 
 from {{ ref('stg_app__sessions') }} as sessions

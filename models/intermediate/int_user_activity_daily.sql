@@ -10,7 +10,7 @@ with sessions as (
 
     select
         user_id,
-        cast(started_at as date) as activity_date,
+        {{ utc_date('started_at') }} as activity_date,
         session_id,
         duration_seconds
     from {{ ref('stg_app__sessions') }}
