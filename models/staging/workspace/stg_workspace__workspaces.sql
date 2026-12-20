@@ -16,6 +16,7 @@ renamed as (
         lower(trim(segment)) as segment,
         upper(trim(country)) as country_code,
         lower(trim(signup_channel)) as signup_channel,
+        created_by_user_id,
         created_at,
         {{ utc_date('created_at') }} as created_on,
 
@@ -45,6 +46,7 @@ select
     segment,
     country_code,
     signup_channel,
+    created_by_user_id,
     created_at,
     created_on
 from latest

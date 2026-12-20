@@ -131,3 +131,74 @@ unit_tests:
         - {message_threshold: 3000, workspaces: 2, reached_workspaces: 0, reached_and_retained: 0, missed_and_retained: 2}
         - {message_threshold: 4000, workspaces: 2, reached_workspaces: 0, reached_and_retained: 0, missed_and_retained: 2}
         - {message_threshold: 5000, workspaces: 2, reached_workspaces: 0, reached_and_retained: 0, missed_and_retained: 2}
+
+  - name: teams_are_judged_at_the_same_age
+    description: >
+      Three users from one campaign each create a team. One team wrote in its
+      fourth month, one did not, and one is too young to be judged: it counts as
+      created, and not as lost. A user without a team still counts as a signup.
+    config:
+      tags: ['workspace']
+      enabled: "{{ target.name == 'local' or var('enable_workspace', false) }}"
+    model: mart_acquisition_to_teams
+    overrides:
+      vars:
+        budget_review_date: '2024-07-01'
+    given:
+      - input: ref('int_user_cohorts')
+        format: sql
+        rows: |
+          select
+            column1 as user_id, cast('2024-01-01' as date) as signup_date,
+            'cmp_1' as acquisition_campaign_id, 'paid_search' as signup_channel
+          from values ('a'), ('b'), ('c'), ('d')
+      - input: ref('hist_app__subscriptions')
+        format: sql
+        rows: |
+          select
+            'a' as user_id, 'active' as status, 39 as mrr_usd,
+            true as is_current, false as is_deleted
+      - input: ref('stg_workspace__subscription_changes')
+        format: sql
+        rows: |
+          select
+            column1 as workspace_id, cast(column2 as date) as effective_date,
+            column3 as mrr_usd
+          from values ('team_a', '2024-02-01', 100), ('team_a', '2024-04-01', 150),
+            ('team_b', '2024-02-01', 80), ('team_b', '2024-03-01', 0)
+      - input: ref('int_workspace_cohorts')
+        format: sql
+        rows: |
+          select
+            column1 as workspace_id, column2 as created_by_user_id,
+            cast(column3 as date) as created_on, cast('2024-06-01' as date) as as_of_date
+          from values ('team_a', 'a', '2024-01-02'), ('team_b', 'b', '2024-01-02'),
+            ('team_c', 'c', '2024-05-01'), ('old_team', null, '2023-01-01')
+      - input: ref('int_workspace_activity_monthly')
+        format: sql
+        rows: |
+          select 'team_a' as workspace_id, 3 as period_number, true as is_messaged
+          union all
+          select 'team_b', 3, false
+      - input: ref('fct_campaign_performance_daily')
+        format: sql
+        rows: |
+          select
+            'cmp_1' as campaign_id, cast('2024-01-01' as date) as stat_date,
+            'Search VN' as campaign_name, 'search' as channel, 'VN' as country_code,
+            50 as spend_usd
+    expect:
+      format: dict
+      rows:
+        - campaign_id: 'cmp_1'
+          channel: 'search'
+          review_period: 'before'
+          spend_usd: 50
+          signups: 4
+          personal_customers: 1
+          personal_mrr_usd: 39
+          teams_created: 3
+          paying_teams: 1
+          team_mrr_usd: 150
+          teams_old_enough: 2
+          teams_active_in_month_3: 1

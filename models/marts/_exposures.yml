@@ -20,6 +20,20 @@ exposures:
     owner:
       name: Analytics engineering
 
+  - name: ads_to_teams
+    label: "Return on ad spend: do they stay and grow?"
+    type: dashboard
+    maturity: medium
+    description: >
+      The tab that follows a campaign's users to the teams they create. Separate
+      from the rest of its dashboard because it needs the workspace models.
+    config:
+      enabled: "{{ target.name == 'local' or var('enable_workspace', false) }}"
+    depends_on:
+      - ref('mart_acquisition_to_teams')
+    owner:
+      name: Analytics engineering
+
   - name: workspace_retention
     label: Workspace retention
     type: dashboard

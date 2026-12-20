@@ -1,6 +1,42 @@
 version: 2
 
 models:
+  - name: mart_acquisition_to_teams
+    description: >
+      From an ad to a team that stays. One row per signup day and source, where a
+      source is a campaign, or a channel nobody paid for. Every column describes
+      the users who signed up that day and the teams they went on to create, so
+      it can be summed over any dates or campaigns. Divide after summing.
+    columns:
+      - name: signup_date
+        data_tests: [not_null]
+      - name: campaign_name
+        description: Null for signups without a campaign.
+      - name: channel
+        description: >
+          The ad channel; `organic`, `direct` or `referral`; or `lost campaign` for
+          an ad signup whose campaign was not recorded.
+        data_tests: [not_null]
+      - name: teams_old_enough
+        description: Teams whose fourth month, days 90 to 119, is over.
+      - name: teams_active_in_month_3
+        description: Of those, the teams where somebody sent a message in that month.
+      - name: review_period
+        description: >
+          Before or after `var('budget_review_date')`. Null in months whose users
+          have not all had 30 days, as in `mart_budget_change_results`.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [before, after]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [signup_date, campaign_id, channel]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "teams_active_in_month_3 <= teams_old_enough"
+
   - name: mart_workspace_retention_cohorts
     description: >
       The heatmap. Every (cohort, period) cell is present, zeros included.

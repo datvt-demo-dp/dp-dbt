@@ -13,6 +13,16 @@ models:
                 values: ['small', 'smb_mid', 'enterprise']
       - name: created_on
         data_tests: [not_null]
+      - name: created_by_user_id
+        description: >
+          The app user who created the team, which ties it to the ad that brought
+          them. Null for teams older than the first user, and for a deleted user.
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('int_user_cohorts')
+                field: user_id
 
   - name: stg_workspace__members
     description: One row per person per workspace, as they are now.

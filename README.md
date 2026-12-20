@@ -142,6 +142,7 @@ of the same name reaches the marts, the only schema the reporting role can read.
 | `mart_daily_active_users` | DAU / WAU / MAU and stickiness |
 | `mart_campaign_roi` | CAC, cost per signup, return on ad spend |
 | `mart_budget_change_results` | Customers won and what they cost, before and after a budget review |
+| `mart_acquisition_to_teams` | What became of the teams a campaign's users created; needs the workspace models |
 | `mart_acquisition_retention` | **retention by what acquired the user** |
 
 `mart_acquisition_retention` is the model the whole platform exists to produce.
