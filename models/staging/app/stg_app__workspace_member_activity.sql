@@ -1,8 +1,15 @@
+{{
+    config(
+        materialized='view',
+        tags=['staging', 'app']
+    )
+}}
+
 /* One row per member per day they opened the app, whether or not they wrote. */
 
 with landing as (
 
-    select * from {{ source('workspace_landing', 'member_activity') }}
+    select * from {{ source('app', 'member_activity') }}
 
 ),
 

@@ -1,3 +1,10 @@
+{{
+    config(
+        materialized='table',
+        tags=['marts', 'retention']
+    )
+}}
+
 /*
     Retention curves pooled across cohorts, for one slice at a time.
 
@@ -14,7 +21,7 @@
 {% set slices = {
     'all': "'all'",
     'segment': 'segment',
-    'integration': "case when connected_integration_early then 'connected' else 'not_connected' end",
+    'integration': "case when has_early_integration then 'connected' else 'not_connected' end",
     'era': 'era',
     'segment_era': "segment || ' / ' || era",
 } %}

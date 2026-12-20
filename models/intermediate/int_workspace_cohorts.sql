@@ -8,13 +8,13 @@
 
 with workspaces as (
 
-    select * from {{ ref('stg_workspace__workspaces') }}
+    select * from {{ ref('stg_app__workspaces') }}
 
 ),
 
 activity as (
 
-    select * from {{ ref('stg_workspace__member_activity') }}
+    select * from {{ ref('stg_app__workspace_member_activity') }}
 
 ),
 
@@ -31,7 +31,7 @@ early_integrations as (
     inner join activity
         on workspaces.workspace_id = activity.workspace_id
     where activity.integrations_connected > 0
-        and {{ dbt.datediff('workspaces.created_on', 'activity.activity_date', 'day') }} < 14
+        and {{ dbt.datediff('workspaces.created_date', 'activity.activity_date', 'day') }} < 14
 
 )
 
@@ -41,10 +41,10 @@ select
     workspaces.country_code,
     workspaces.signup_channel,
     workspaces.created_by_user_id,
-    workspaces.created_on,
-    cast({{ dbt.date_trunc('month', 'workspaces.created_on') }} as date) as cohort_month,
-    cast({{ dbt.last_day('workspaces.created_on', 'month') }} as date) as cohort_last_day,
-    early_integrations.workspace_id is not null as connected_integration_early,
+    workspaces.created_date,
+    cast({{ dbt.date_trunc('month', 'workspaces.created_date') }} as date) as cohort_month,
+    cast({{ dbt.last_day('workspaces.created_date', 'month') }} as date) as cohort_last_day,
+    early_integrations.workspace_id is not null as has_early_integration,
     as_of.as_of_date
 
 from workspaces

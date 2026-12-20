@@ -15,7 +15,7 @@
 
 with landing as (
 
-    select * from {{ source('landing', 'users') }}
+    select * from {{ source('app', 'users') }}
 
 ),
 

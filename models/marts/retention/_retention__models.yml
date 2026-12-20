@@ -1,41 +1,54 @@
 version: 2
 
 models:
-  - name: mart_acquisition_to_teams
+  - name: mart_user_retention_cohorts
     description: >
-      From an ad to a team that stays. One row per signup day and source, where a
-      source is a campaign, or a channel nobody paid for. Every column describes
-      the users who signed up that day and the teams they went on to create, so
-      it can be summed over any dates or campaigns. Divide after summing.
+      The retention triangle. Every (cohort, week) cell is present, including
+      the zeros; cells that have not happened yet are `is_complete = false`.
     columns:
-      - name: signup_date
+      - name: cohort_week
         data_tests: [not_null]
-      - name: campaign_name
-        description: Null for signups without a campaign.
-      - name: channel
-        description: >
-          The ad channel; `organic`, `direct` or `referral`; or `lost campaign` for
-          an ad signup whose campaign was not recorded.
-        data_tests: [not_null]
-      - name: teams_old_enough
-        description: Teams whose fourth month, days 90 to 119, is over.
-      - name: teams_active_in_month_3
-        description: Of those, the teams where somebody sent a message in that month.
-      - name: review_period
-        description: >
-          Before or after `var('budget_review_date')`. Null in months whose users
-          have not all had 30 days, as in `mart_budget_change_results`.
+      - name: weeks_since_signup
         data_tests:
-          - accepted_values:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
               arguments:
-                values: [before, after]
+                min_value: 0
+                max_value: 12
+      - name: retention_rate
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: [signup_date, campaign_id, channel]
+            combination_of_columns: [cohort_week, weeks_since_signup]
+      # Week 0 is every user's signup week, so it can never exceed the cohort.
       - dbt_utils.expression_is_true:
           arguments:
-            expression: "teams_active_in_month_3 <= teams_old_enough"
+            expression: "active_users <= cohort_users"
+
+  - name: mart_daily_active_users
+    description: Daily, weekly and monthly active users, and stickiness.
+    columns:
+      - name: activity_date
+        data_tests: [unique, not_null]
+      - name: daily_active_users
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+    data_tests:
+      # Nested windows: a day's actives are inside its week, which is inside its
+      # month. If this ever fails, the window join is wrong.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "daily_active_users <= weekly_active_users"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "weekly_active_users <= monthly_active_users"
 
   - name: mart_workspace_retention_cohorts
     description: >

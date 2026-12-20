@@ -1,8 +1,15 @@
+{{
+    config(
+        materialized='view',
+        tags=['staging', 'app']
+    )
+}}
+
 /* Charges, with one-time fees kept apart from recurring ones. */
 
 with landing as (
 
-    select * from {{ source('workspace_landing', 'invoices') }}
+    select * from {{ source('app', 'invoices') }}
 
 ),
 

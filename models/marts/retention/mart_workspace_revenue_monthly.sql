@@ -1,3 +1,10 @@
+{{
+    config(
+        materialized='table',
+        tags=['marts', 'retention']
+    )
+}}
+
 /*
     MRR at each calendar month end, split into new and existing customers.
 
@@ -7,7 +14,7 @@
 
 with changes as (
 
-    select * from {{ ref('stg_workspace__subscription_changes') }}
+    select * from {{ ref('stg_app__workspace_subscription_changes') }}
 
 ),
 
@@ -25,7 +32,7 @@ first_paid as (
 
     select
         workspace_id,
-        min(effective_date) as first_paid_on
+        min(effective_date) as first_paid_date
     from changes
     group by 1
 
@@ -37,7 +44,7 @@ in_force as (
         month_ends.revenue_month,
         changes.workspace_id,
         changes.mrr_usd,
-        first_paid.first_paid_on < month_ends.revenue_month as is_existing
+        first_paid.first_paid_date < month_ends.revenue_month as is_existing
     from month_ends
     inner join changes
         on month_ends.month_end >= changes.effective_date

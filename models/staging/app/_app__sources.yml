@@ -1,11 +1,12 @@
 version: 2
 
 sources:
-  - name: landing
+  - name: app
     description: >
-      The append-only landing zone. Every row dlt has ever loaded is here,
-      including every intermediate version of a changed row and every deleted
-      row. Nothing downstream may assume one row per key.
+      The application database, in the append-only landing zone. Every row
+      dlt has ever loaded is here, including every intermediate version of a
+      changed row and every deleted row. Nothing downstream may assume one row
+      per key.
     database: "{{ env_var('DBT_SNOWFLAKE_DATABASE') }}"
     schema: "{{ env_var('DBT_LANDING_SCHEMA', 'landing') }}"
 
@@ -60,25 +61,19 @@ sources:
             warn_after: {count: 3, period: hour}
             error_after: {count: 12, period: hour}
 
-      - name: ads_campaigns
-        description: >
-          Advertising campaign metadata. The API filter is inclusive at its
-          boundary, so the campaign on the high-water mark lands again on the
-          next run.
-        config:
-          freshness:
-            warn_after: {count: 12, period: hour}
-            error_after: {count: 36, period: hour}
+      # The workspace tables have no freshness check: the simulator writes their
+      # history once, so nothing keeps them moving.
+      - name: workspaces
+        description: Change log of `app.workspaces`, one row per team.
 
-      - name: ads_campaign_daily_stats
-        description: >
-          Daily campaign performance. Recent days are restated by the platform,
-          so the same (campaign, day) appears more than once with an increasing
-          `revision`.
-        config:
-          freshness:
-            warn_after: {count: 12, period: hour}
-            error_after: {count: 36, period: hour}
-        columns:
-          - name: revision
-            description: Increments each time the platform restates the day.
+      - name: workspace_members
+        description: Change log of `app.workspace_members`.
+
+      - name: member_activity
+        description: One row per member per day they opened the app.
+
+      - name: subscription_changes
+        description: Insert-only log of every subscription change.
+
+      - name: invoices
+        description: Charges, `recurring` or `one_time`.

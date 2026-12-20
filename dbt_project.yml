@@ -38,9 +38,6 @@ models:
     staging:
       +schema: staging
       +materialized: view
-      workspace:
-        +tags: ['workspace']
-        +enabled: "{{ target.name == 'local' or var('enable_workspace', false) }}"
     raw_history:
       +schema: raw_history
       +materialized: incremental
@@ -50,17 +47,9 @@ models:
     intermediate:
       +schema: intermediate
       +materialized: ephemeral
-      workspace:
-        +tags: ['workspace']
-        +enabled: "{{ target.name == 'local' or var('enable_workspace', false) }}"
     marts:
       +schema: marts
       +materialized: table
-      workspace_retention:
-        +tags: ['workspace', 'marts']
-        # Off unless asked for: no cloud environment lands these tables yet, so a
-        # plain `dbt build` there would fail on the missing sources.
-        +enabled: "{{ target.name == 'local' or var('enable_workspace', false) }}"
 
 snapshots:
   data_platform:

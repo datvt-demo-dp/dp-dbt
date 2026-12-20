@@ -12,7 +12,7 @@ with landing_max as (
         campaign_id,
         stat_date,
         max(cast(revision as integer)) as max_revision
-    from {{ source('landing', 'ads_campaign_daily_stats') }}
+    from {{ source('ads', 'ads_campaign_daily_stats') }}
     group by campaign_id, stat_date
 
 )

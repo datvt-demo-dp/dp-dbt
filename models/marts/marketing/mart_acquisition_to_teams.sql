@@ -1,3 +1,10 @@
+{{
+    config(
+        materialized='table',
+        tags=['marts', 'marketing']
+    )
+}}
+
 /*
     Which ads bring customers who stay and grow?
 
@@ -48,7 +55,7 @@ team_mrr as (
     select
         workspace_id,
         max_by(mrr_usd, effective_date) as mrr_usd
-    from {{ ref('stg_workspace__subscription_changes') }}
+    from {{ ref('stg_app__workspace_subscription_changes') }}
     group by workspace_id
 
 ),
@@ -58,7 +65,7 @@ teams as (
     select
         cohorts.created_by_user_id as user_id,
         coalesce(team_mrr.mrr_usd, 0) as mrr_usd,
-        {{ period_is_complete('cohorts.created_on', '3', 'cohorts.as_of_date') }} as is_old_enough,
+        {{ period_is_complete('cohorts.created_date', '3', 'cohorts.as_of_date') }} as is_old_enough,
         coalesce(activity.is_messaged, false) as is_active_in_month_3
     from {{ ref('int_workspace_cohorts') }} as cohorts
     left join team_mrr

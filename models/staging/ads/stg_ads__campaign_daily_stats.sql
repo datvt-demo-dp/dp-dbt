@@ -17,7 +17,7 @@
 
 with landing as (
 
-    select * from {{ source('landing', 'ads_campaign_daily_stats') }}
+    select * from {{ source('ads', 'ads_campaign_daily_stats') }}
 
 ),
 

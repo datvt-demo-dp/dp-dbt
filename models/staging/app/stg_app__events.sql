@@ -9,7 +9,7 @@
 
 with landing as (
 
-    select * from {{ source('landing', 'events') }}
+    select * from {{ source('app', 'events') }}
 
 ),
 

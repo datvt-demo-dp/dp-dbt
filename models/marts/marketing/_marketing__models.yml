@@ -1,0 +1,125 @@
+version: 2
+
+models:
+  - name: mart_budget_change_results
+    description: >
+      What a budget decision did. One row per campaign for the months before
+      `var('budget_review_date')` and one for the months after, with what was
+      done to the campaign. Customers are counted in their first 30 days only,
+      so both periods are judged at the same age, and months too young for that
+      are left out. Sum, then divide by `months_in_period` for a monthly figure.
+    columns:
+      - name: campaign_id
+        data_tests: [not_null]
+      - name: period
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [before, after]
+      - name: action
+        description: What the review did to the campaign's daily budget.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [stopped, cut, raised, unchanged, new]
+      - name: months_in_period
+        description: Calendar months compared. The same for every campaign in a period.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [campaign_id, period]
+
+  - name: mart_campaign_roi
+    description: What each campaign cost and what it bought.
+    columns:
+      - name: campaign_id
+        data_tests: [unique, not_null]
+      - name: spend_usd
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+      - name: signup_to_paid_rate
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "signup_to_paid_rate is not null"
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "converted_signups <= signups"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "final_spend_usd <= spend_usd"
+
+  - name: mart_acquisition_retention
+    description: >
+      Retention by what acquired the user, joined to what acquiring them cost.
+      The model the whole platform exists to produce.
+    columns:
+      - name: campaign_id
+        data_tests: [unique, not_null]
+      - name: users
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+      - name: retention_week_4
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+                row_condition: "retention_week_4 is not null"
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "paying_users <= users"
+      # Retention cannot increase with time: a user retained at week 8 was, by
+      # construction, also retained at week 4.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "retained_week_8_users <= retained_week_4_users"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "retained_week_4_users <= retained_week_1_users"
+
+  - name: mart_acquisition_to_teams
+    description: >
+      From an ad to a team that stays. One row per signup day and source, where a
+      source is a campaign, or a channel nobody paid for. Every column describes
+      the users who signed up that day and the teams they went on to create, so
+      it can be summed over any dates or campaigns. Divide after summing.
+    columns:
+      - name: signup_date
+        data_tests: [not_null]
+      - name: campaign_name
+        description: Null for signups without a campaign.
+      - name: channel
+        description: >
+          The ad channel; `organic`, `direct` or `referral`; or `lost campaign` for
+          an ad signup whose campaign was not recorded.
+        data_tests: [not_null]
+      - name: teams_old_enough
+        description: Teams whose fourth month, days 90 to 119, is over.
+      - name: teams_active_in_month_3
+        description: Of those, the teams where somebody sent a message in that month.
+      - name: review_period
+        description: >
+          Before or after `var('budget_review_date')`. Null in months whose users
+          have not all had 30 days, as in `mart_budget_change_results`.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [before, after]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [signup_date, campaign_id, channel]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "teams_active_in_month_3 <= teams_old_enough"

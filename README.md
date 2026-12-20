@@ -142,8 +142,12 @@ of the same name reaches the marts, the only schema the reporting role can read.
 | `mart_daily_active_users` | DAU / WAU / MAU and stickiness |
 | `mart_campaign_roi` | CAC, cost per signup, return on ad spend |
 | `mart_budget_change_results` | Customers won and what they cost, before and after a budget review |
-| `mart_acquisition_to_teams` | What became of the teams a campaign's users created; needs the workspace models |
+| `mart_acquisition_to_teams` | What became of the teams a campaign's users created |
 | `mart_acquisition_retention` | **retention by what acquired the user** |
+| `mart_workspace_retention_cohorts`, `mart_workspace_retention_segments` | do teams keep sending messages, by cohort and by segment |
+| `mart_workspace_revenue_retention`, `mart_workspace_revenue_monthly` | does revenue from existing teams grow |
+| `mart_workspace_engagement_daily`, `mart_workspace_magic_moment` | how often teams use the app, and what lasting ones do early |
+| `mart_member_retention` | do the people in a team stay |
 
 `mart_acquisition_retention` is the model the whole platform exists to produce.
 A campaign with the lowest cost per signup is not the best campaign if the users
@@ -171,7 +175,7 @@ nothing you do touches the shared ones.
 make install                                  # virtualenv and dbt packages
 make check                                    # parse + lint, no credentials needed
 make dev                                      # dbt build into dat_dev_*
-make dev ARGS="build --select tag:workspace"  # any dbt command
+make dev ARGS="build --select marts.retention" # any dbt command
 make dev LANDING_SCHEMA=landing               # same, reading the shared landing data
 ```
 
@@ -186,14 +190,17 @@ templater is configured with stubs in `sqlfluff_libs/` instead of the dbt
 templater. Neither executes anything: a model can parse and lint cleanly and
 still be wrong about the data. `make build` is the real gate.
 
-### The workspace product
+### Team workspaces
 
-The models tagged `workspace` analyse the simulated team workspace product. They
-are on for the `local` target only, until nonprod lands their tables
-(`--vars 'enable_workspace: true'` turns them on elsewhere).
+Workspaces are part of the application database, so their models sit with the
+other app models (`stg_app__workspace*`, `int_workspace_*`, `marts/retention`).
+
+**Before deploying to nonprod:** its landing schema needs the five workspace
+tables, including `workspaces.created_by_user_id`, which the simulator does not
+create yet. Without them the CI and deploy builds fail.
 
 `make workspace-check` compares the marts with the simulator's answer key.
-`make dashboard` builds their dashboard, and the return-on-ad-spend one, in the
+`make dashboard` builds the retention dashboard, and the return-on-ad-spend one, in the
 local Metabase, reading
 `DAT_DEV_MARTS`. It needs `METABASE_API_KEY=...` in `.env.metabase`.
 

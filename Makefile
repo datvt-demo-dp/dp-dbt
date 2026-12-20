@@ -80,7 +80,7 @@ ARGS ?= build
 -include .env.dev
 
 .PHONY: dev
-dev: $(VENV) ## dbt against your own schemas: make dev ARGS="build --select tag:workspace"
+dev: $(VENV) ## dbt against your own schemas: make dev ARGS="build --select marts.retention"
 	DBT_TARGET=local DBT_DEV_PREFIX=$(DEV_PREFIX) DBT_LANDING_SCHEMA=$(LANDING_SCHEMA) \
 	DBT_AS_OF_DATE=$(DBT_AS_OF_DATE) \
 	DBT_SNOWFLAKE_ACCOUNT=HJLFWEB-HO45750 DBT_SNOWFLAKE_DATABASE=NONPROD \

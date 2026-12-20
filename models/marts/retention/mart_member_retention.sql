@@ -1,3 +1,10 @@
+{{
+    config(
+        materialized='table',
+        tags=['marts', 'retention']
+    )
+}}
+
 /*
     D7, D30 and D90 retention of people, rather than of workspaces.
 
@@ -28,15 +35,15 @@ members as (
     select
         members.member_id,
         members.primary_device,
-        members.joined_on,
+        members.joined_date,
         cohorts.segment,
         cohorts.country_code,
         milestones.milestone_day
-    from {{ ref('stg_workspace__members') }} as members
+    from {{ ref('stg_app__workspace_members') }} as members
     inner join {{ ref('int_workspace_cohorts') }} as cohorts
         on members.workspace_id = cohorts.workspace_id
     cross join milestones
-    where cast({{ dbt.dateadd('day', 'milestones.milestone_day + 6', 'members.joined_on') }} as date)
+    where cast({{ dbt.dateadd('day', 'milestones.milestone_day + 6', 'members.joined_date') }} as date)
         <= cohorts.as_of_date
 
 ),
@@ -51,9 +58,9 @@ flagged as (
         members.milestone_day,
         max(case when activity.messages_sent > 0 then 1 else 0 end) as is_retained
     from members
-    left join {{ ref('stg_workspace__member_activity') }} as activity
+    left join {{ ref('stg_app__workspace_member_activity') }} as activity
         on members.member_id = activity.member_id
-            and {{ dbt.datediff('members.joined_on', 'activity.activity_date', 'day') }}
+            and {{ dbt.datediff('members.joined_date', 'activity.activity_date', 'day') }}
             between members.milestone_day and members.milestone_day + 6
     group by 1, 2, 3, 4, 5
 

@@ -1,8 +1,15 @@
+{{
+    config(
+        materialized='view',
+        tags=['staging', 'app']
+    )
+}}
+
 /* Every change to a subscription. An insert-only log, so it is the MRR history. */
 
 with landing as (
 
-    select * from {{ source('workspace_landing', 'subscription_changes') }}
+    select * from {{ source('app', 'subscription_changes') }}
 
 ),
 

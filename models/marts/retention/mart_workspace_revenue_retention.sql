@@ -1,3 +1,10 @@
+{{
+    config(
+        materialized='table',
+        tags=['marts', 'retention']
+    )
+}}
+
 /*
     Revenue retention by first-paid month, pricing model and billing period.
 
@@ -16,8 +23,8 @@ with customers as (
 
     select
         *,
-        cast({{ dbt.date_trunc('month', 'first_paid_on') }} as date) as first_paid_month,
-        cast({{ dbt.last_day('first_paid_on', 'month') }} as date) as cohort_last_day,
+        cast({{ dbt.date_trunc('month', 'first_paid_date') }} as date) as first_paid_month,
+        cast({{ dbt.last_day('first_paid_date', 'month') }} as date) as cohort_last_day,
         -- Charged once at the start, so every later period is compared with it.
         sum(one_time_usd) over (partition by workspace_id) as starting_one_time_usd
     from {{ ref('int_workspace_mrr_monthly') }}

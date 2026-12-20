@@ -1,9 +1,0 @@
-version: 2
-
-models:
-  - name: int_workspace_cohorts
-    description: One row per workspace, with its cohort and the slices used to compare it.
-  - name: int_workspace_activity_monthly
-    description: One row per workspace per 30-day period with any activity.
-  - name: int_workspace_mrr_monthly
-    description: One row per paying customer per 30-day period since they first paid.

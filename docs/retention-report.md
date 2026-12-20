@@ -181,6 +181,6 @@ that raises early messaging for a random half of new teams.
 
 ## Reproducing it
 
-See "The workspace product" in the [README](../README.md). `make
+See "Team workspaces" in the [README](../README.md). `make
 workspace-check` compares the marts with the simulator's own counts (exact) and
 with the planted patterns (within sampling error).

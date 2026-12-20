@@ -1,3 +1,10 @@
+{{
+    config(
+        materialized='table',
+        tags=['marts', 'retention']
+    )
+}}
+
 /*
     Members who sent a message: daily, trailing 7 days, trailing 30 days.
 
@@ -18,7 +25,7 @@ with activity as (
         lead(activity_date) over (
             partition by member_id order by activity_date
         ) as next_active_date
-    from {{ ref('stg_workspace__member_activity') }}
+    from {{ ref('stg_app__workspace_member_activity') }}
     where messages_sent > 0
 
 ),

@@ -1,10 +1,17 @@
+{{
+    config(
+        materialized='view',
+        tags=['staging', 'app']
+    )
+}}
+
 /*
     Workspaces as they are now. A workspace, not a person, is the customer here.
 */
 
 with landing as (
 
-    select * from {{ source('workspace_landing', 'workspaces') }}
+    select * from {{ source('app', 'workspaces') }}
 
 ),
 
@@ -18,7 +25,7 @@ renamed as (
         lower(trim(signup_channel)) as signup_channel,
         created_by_user_id,
         created_at,
-        {{ utc_date('created_at') }} as created_on,
+        {{ utc_date('created_at') }} as created_date,
 
         _dlt_lsn,
         _dlt_deleted_ts,
@@ -48,6 +55,6 @@ select
     signup_channel,
     created_by_user_id,
     created_at,
-    created_on
+    created_date
 from latest
 where _dlt_deleted_ts is null

@@ -1,3 +1,10 @@
+{{
+    config(
+        materialized='table',
+        tags=['marts', 'retention']
+    )
+}}
+
 /*
     Does sending N messages in the first 30 days separate the teams that stay?
 
@@ -31,7 +38,7 @@ workspaces as (
     from {{ ref('int_workspace_cohorts') }} as cohorts
     left join {{ ref('int_workspace_activity_monthly') }} as activity
         on cohorts.workspace_id = activity.workspace_id
-    where {{ period_is_complete('cohorts.created_on', '3', 'cohorts.as_of_date') }}
+    where {{ period_is_complete('cohorts.created_date', '3', 'cohorts.as_of_date') }}
     group by 1
 
 ),

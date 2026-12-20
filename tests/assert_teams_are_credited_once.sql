@@ -1,8 +1,3 @@
-{{ config(
-    tags=['workspace'],
-    enabled=(target.name == 'local' or var('enable_workspace', false))
-) }}
-
 /*
     Following people from an ad to a team loses nobody and counts nobody twice:
     spend, signups and team revenue add up to the models they came from. And no
@@ -41,7 +36,7 @@ latest_change as (
     select
         workspace_id,
         mrr_usd
-    from {{ ref('stg_workspace__subscription_changes') }}
+    from {{ ref('stg_app__workspace_subscription_changes') }}
     qualify row_number() over (partition by workspace_id order by effective_date desc) = 1
 
 ),
@@ -51,7 +46,7 @@ teams as (
     select
         count(*) as teams,
         coalesce(sum(latest_change.mrr_usd), 0) as team_mrr_usd
-    from {{ ref('stg_workspace__workspaces') }} as workspaces
+    from {{ ref('stg_app__workspaces') }} as workspaces
     left join latest_change
         on workspaces.workspace_id = latest_change.workspace_id
     where workspaces.created_by_user_id is not null
@@ -61,7 +56,7 @@ teams as (
 too_early as (
 
     select count(*) as teams
-    from {{ ref('stg_workspace__workspaces') }} as workspaces
+    from {{ ref('stg_app__workspaces') }} as workspaces
     inner join {{ ref('int_user_cohorts') }} as cohorts
         on workspaces.created_by_user_id = cohorts.user_id
     where workspaces.created_at < cohorts.signed_up_at

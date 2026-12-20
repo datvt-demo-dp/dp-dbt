@@ -98,59 +98,80 @@ models:
       - name: occurred_at
         data_tests: [not_null]
 
-  - name: stg_ads__campaigns
-    description: One row per campaign per distinct `updated_at`.
+  - name: stg_app__workspaces
+    description: One row per workspace, as it is now.
     columns:
-      - name: campaign_id
+      - name: workspace_id
+        data_tests: [unique, not_null]
+      - name: segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['small', 'smb_mid', 'enterprise']
+      - name: created_date
         data_tests: [not_null]
-      - name: channel
+      - name: created_by_user_id
+        description: >
+          The app user who created the team, which ties it to the ad that brought
+          them. Null for teams older than the first user, and for a deleted user.
         data_tests:
-          - accepted_values:
+          - unique
+          - relationships:
               arguments:
-                values: ['search', 'social', 'display', 'video', 'affiliate']
-      - name: status
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ['active', 'paused', 'ended']
-      - name: daily_budget_usd
-        data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: [campaign_id, updated_at]
+                to: ref('int_user_cohorts')
+                field: user_id
 
-  - name: stg_ads__campaign_daily_stats
-    description: >
-      One row per campaign per day, keeping the platform's latest revision of
-      that day.
+  - name: stg_app__workspace_members
+    description: One row per person per workspace, as they are now.
     columns:
-      - name: campaign_id
+      - name: member_id
+        data_tests: [unique, not_null]
+      - name: workspace_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_app__workspaces')
+                field: workspace_id
+
+  - name: stg_app__workspace_member_activity
+    description: One row per member per day they opened the app.
+    columns:
+      - name: member_id
         data_tests: [not_null]
-      - name: stat_date
-        data_tests: [not_null]
-      - name: spend_usd
+      - name: messages_sent
         data_tests:
           - dbt_expectations.expect_column_values_to_be_between:
               arguments:
                 min_value: 0
-      - name: revision
-        data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 1
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: [campaign_id, stat_date]
-      # Clicks cannot exceed impressions, and conversions cannot exceed clicks.
-      # If either does, the API is lying or the model is wrong; both matter.
-      - dbt_utils.expression_is_true:
+            combination_of_columns: [member_id, activity_date]
+
+  - name: stg_app__workspace_subscription_changes
+    description: The MRR history, one row per change.
+    columns:
+      - name: change_id
+        data_tests: [unique, not_null]
+      - name: change_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['new', 'expansion', 'contraction', 'churn']
+    data_tests:
+      # Two changes on one day would make "the MRR in force" ambiguous.
+      - dbt_utils.unique_combination_of_columns:
           arguments:
-            expression: "clicks <= impressions"
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "conversions <= clicks"
+            combination_of_columns: [workspace_id, effective_date]
+
+  - name: stg_app__workspace_invoices
+    description: One row per charge.
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: invoice_kind
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['recurring', 'one_time']

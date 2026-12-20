@@ -44,3 +44,12 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [campaign_id, signup_date, signup_channel, country_code]
+
+  - name: int_workspace_cohorts
+    description: One row per workspace, with its cohort and the slices used to compare it.
+
+  - name: int_workspace_activity_monthly
+    description: One row per workspace per 30-day period with any activity.
+
+  - name: int_workspace_mrr_monthly
+    description: One row per paying customer per 30-day period since they first paid.

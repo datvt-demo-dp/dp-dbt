@@ -8,29 +8,16 @@ exposures:
     type: dashboard
     maturity: medium
     description: >
-      Which campaigns deserve more budget. Built by `make dashboard` in the
-      local Metabase.
+      Which campaigns deserve more budget, and whether the people they bring
+      create teams that stay. Built by `make dashboard` in the local Metabase.
     depends_on:
       - ref('mart_campaign_roi')
       - ref('mart_acquisition_retention')
+      - ref('mart_acquisition_to_teams')
       - ref('fct_campaign_performance_daily')
       - ref('mart_budget_change_results')
       - ref('dim_campaigns')
       - ref('dim_users')
-    owner:
-      name: Analytics engineering
-
-  - name: ads_to_teams
-    label: "Return on ad spend: do they stay and grow?"
-    type: dashboard
-    maturity: medium
-    description: >
-      The tab that follows a campaign's users to the teams they create. Separate
-      from the rest of its dashboard because it needs the workspace models.
-    config:
-      enabled: "{{ target.name == 'local' or var('enable_workspace', false) }}"
-    depends_on:
-      - ref('mart_acquisition_to_teams')
     owner:
       name: Analytics engineering
 
@@ -41,9 +28,6 @@ exposures:
     description: >
       Whether workspaces stay, and what that does to revenue. Built by
       `make dashboard` in the local Metabase.
-    config:
-      # On and off with the models it reads.
-      enabled: "{{ target.name == 'local' or var('enable_workspace', false) }}"
     depends_on:
       - ref('mart_member_retention')
       - ref('mart_workspace_engagement_daily')

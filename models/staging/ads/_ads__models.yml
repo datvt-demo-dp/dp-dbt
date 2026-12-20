@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: stg_ads__campaigns
+    description: One row per campaign per distinct `updated_at`.
+    columns:
+      - name: campaign_id
+        data_tests: [not_null]
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['search', 'social', 'display', 'video', 'affiliate']
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['active', 'paused', 'ended']
+      - name: daily_budget_usd
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [campaign_id, updated_at]
+
+  - name: stg_ads__campaign_daily_stats
+    description: >
+      One row per campaign per day, keeping the platform's latest revision of
+      that day.
+    columns:
+      - name: campaign_id
+        data_tests: [not_null]
+      - name: stat_date
+        data_tests: [not_null]
+      - name: spend_usd
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+      - name: revision
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [campaign_id, stat_date]
+      # Clicks cannot exceed impressions, and conversions cannot exceed clicks.
+      # If either does, the API is lying or the model is wrong; both matter.
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "clicks <= impressions"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "conversions <= clicks"
