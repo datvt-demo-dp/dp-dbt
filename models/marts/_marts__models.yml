@@ -105,6 +105,36 @@ models:
           arguments:
             combination_of_columns: [campaign_id, stat_date]
 
+  - name: mart_budget_change_results
+    description: >
+      What a budget decision did. One row per campaign for the months before
+      `var('budget_review_date')` and one for the months after, with what was
+      done to the campaign. Customers are counted in their first 30 days only,
+      so both periods are judged at the same age, and months too young for that
+      are left out. Sum, then divide by `months_in_period` for a monthly figure.
+    columns:
+      - name: campaign_id
+        data_tests: [not_null]
+      - name: period
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [before, after]
+      - name: action
+        description: What the review did to the campaign's daily budget.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [stopped, cut, raised, unchanged, new]
+      - name: months_in_period
+        description: Calendar months compared. The same for every campaign in a period.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [campaign_id, period]
+
   - name: mart_user_retention_cohorts
     description: >
       The retention triangle. Every (cohort, week) cell is present, including

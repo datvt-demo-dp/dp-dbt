@@ -220,3 +220,47 @@ unit_tests:
           is_active: true
           active_days: 1
           total_sessions: 2
+
+  - name: budget_results_label_what_was_done
+    description: >
+      The action comes from the budgets on either side of the review, and a
+      stopped campaign still has an "after" row, of zeros.
+    model: mart_budget_change_results
+    overrides:
+      vars:
+        budget_review_date: '2024-02-01'
+    given:
+      - input: ref('dim_campaigns')
+        format: sql
+        rows: |
+          select
+            column1 as campaign_id, column1 as campaign_name,
+            'search' as channel, 'VN' as country_code
+          from values ('raised'), ('cut'), ('stopped'), ('unchanged'), ('new')
+      - input: ref('fct_campaign_performance_daily')
+        format: sql
+        rows: |
+          select
+            column1 as campaign_id, cast(column2 as date) as stat_date,
+            column3 as daily_budget_usd_on_day, column3 as spend_usd,
+            5 as platform_conversions, 4 as signups,
+            1 as customers_won_in_30_days, 12 as mrr_won_in_30_days_usd
+          from values
+            ('raised', '2024-01-31', 10), ('raised', '2024-02-01', 20),
+            ('cut', '2024-01-31', 10), ('cut', '2024-02-01', 5),
+            ('stopped', '2024-01-31', 10),
+            ('unchanged', '2024-01-31', 10), ('unchanged', '2024-02-01', 10),
+            ('new', '2024-02-02', 10)
+    expect:
+      format: dict
+      rows:
+        - {campaign_id: raised, period: before, action: raised, months_in_period: 1, spend_usd: 10, signups: 4}
+        - {campaign_id: raised, period: after, action: raised, months_in_period: 1, spend_usd: 20, signups: 4}
+        - {campaign_id: cut, period: before, action: cut, months_in_period: 1, spend_usd: 10, signups: 4}
+        - {campaign_id: cut, period: after, action: cut, months_in_period: 1, spend_usd: 5, signups: 4}
+        - {campaign_id: stopped, period: before, action: stopped, months_in_period: 1, spend_usd: 10, signups: 4}
+        - {campaign_id: stopped, period: after, action: stopped, months_in_period: 1, spend_usd: 0, signups: 0}
+        - {campaign_id: unchanged, period: before, action: unchanged, months_in_period: 1, spend_usd: 10, signups: 4}
+        - {campaign_id: unchanged, period: after, action: unchanged, months_in_period: 1, spend_usd: 10, signups: 4}
+        - {campaign_id: new, period: before, action: new, months_in_period: 1, spend_usd: 0, signups: 0}
+        - {campaign_id: new, period: after, action: new, months_in_period: 1, spend_usd: 10, signups: 4}

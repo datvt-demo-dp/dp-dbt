@@ -27,6 +27,9 @@ flags:
 vars:
   # Advertising platforms restate recent days; a day older than this is final.
   ads_restatement_window_days: 7
+  # When budgets last moved between campaigns, the first day of a month.
+  # `mart_budget_change_results` compares the months on either side.
+  budget_review_date: '2026-07-01'
 
 models:
   data_platform:

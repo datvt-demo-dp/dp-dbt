@@ -14,6 +14,9 @@ exposures:
       - ref('mart_campaign_roi')
       - ref('mart_acquisition_retention')
       - ref('fct_campaign_performance_daily')
+      - ref('mart_budget_change_results')
+      - ref('dim_campaigns')
+      - ref('dim_users')
     owner:
       name: Analytics engineering
 

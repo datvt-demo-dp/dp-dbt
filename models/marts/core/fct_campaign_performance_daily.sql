@@ -32,7 +32,9 @@ signups as (
         sum(signups) as signups,
         sum(converted_signups) as converted_signups,
         sum(still_paying) as still_paying,
-        sum(current_mrr_usd) as current_mrr_usd
+        sum(current_mrr_usd) as current_mrr_usd,
+        sum(customers_won_in_30_days) as customers_won_in_30_days,
+        sum(mrr_won_in_30_days_usd) as mrr_won_in_30_days_usd
     from {{ ref('int_signup_attribution') }}
     group by campaign_id, signup_date
 
@@ -45,6 +47,7 @@ select
     spend.channel,
     spend.objective,
     spend.status_on_day,
+    spend.daily_budget_usd_on_day,
     spend.country_code,
 
     spend.impressions,
@@ -57,6 +60,8 @@ select
     coalesce(signups.converted_signups, 0) as converted_signups,
     coalesce(signups.still_paying, 0) as still_paying,
     coalesce(signups.current_mrr_usd, 0) as current_mrr_usd,
+    coalesce(signups.customers_won_in_30_days, 0) as customers_won_in_30_days,
+    coalesce(signups.mrr_won_in_30_days_usd, 0) as mrr_won_in_30_days_usd,
 
     {{ dbt_utils.safe_divide('spend.clicks', 'spend.impressions') }} as click_through_rate,
     {{ dbt_utils.safe_divide('spend.spend_usd', 'spend.clicks') }} as cost_per_click,
