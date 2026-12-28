@@ -21,11 +21,6 @@ models:
         data_tests: [not_null]
       - name: cohort_week
         data_tests: [not_null]
-      - name: plan
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ['free', 'starter', 'pro', 'business']
       - name: active_days
         data_tests:
           - dbt_expectations.expect_column_values_to_be_between:
@@ -49,24 +44,12 @@ models:
             expression: "last_active_date is null or last_active_date >= signup_date"
 
   - name: dim_campaigns
-    description: One row per advertising campaign as it is now, with lifetime totals.
+    description: One row per advertising campaign as it is now.
     columns:
       - name: campaign_id
         data_tests: [unique, not_null]
       - name: channel
         data_tests: [not_null]
-      - name: lifetime_spend_usd
-        data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-      - name: lifetime_ctr
-        data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-                max_value: 1
-                row_condition: "lifetime_ctr is not null"
 
   - name: fct_sessions
     description: One row per session, with the user's cohort attached.

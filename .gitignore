@@ -12,3 +12,5 @@ __pycache__/
 *.pem
 *.p8
 profiles-local.yml
+dbt_internal_packages/
+.user.yml

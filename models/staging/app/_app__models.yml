@@ -32,11 +32,6 @@ models:
           - dbt_expectations.expect_column_value_lengths_to_equal:
               arguments:
                 value: 2
-      - name: plan
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ['free', 'starter', 'pro', 'business']
       - name: status
         data_tests:
           - accepted_values:
@@ -44,27 +39,6 @@ models:
                 values: ['active', 'churned']
       - name: created_at
         data_tests: [not_null]
-
-  - name: stg_app__subscriptions
-    description: The subscription change log, cleaned but not collapsed.
-    columns:
-      - name: _dlt_id
-        data_tests: [unique, not_null]
-      - name: subscription_id
-        data_tests: [not_null]
-      - name: user_id
-        data_tests: [not_null]
-      - name: mrr_usd
-        data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-                max_value: 10000
-      - name: status
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ['active', 'cancelled']
 
   - name: stg_app__sessions
     description: One row per session, deletions removed.
@@ -113,7 +87,7 @@ models:
       - name: created_by_user_id
         description: >
           The app user who created the team, which ties it to the ad that brought
-          them. Null for teams older than the first user, and for a deleted user.
+          them. Null only if that user was deleted.
         data_tests:
           - unique
           - relationships:

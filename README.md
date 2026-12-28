@@ -22,7 +22,7 @@ STAGING          cleaned, deduplicated, still one row per change where that
 RAW_HISTORY      Type 2 history, derived from the CDC log. Incremental.
 SNAPSHOTS        Type 2 history of the API source, polled. dbt snapshots.
     ↓
-INTERMEDIATE     cohorts, activity, attribution. Ephemeral.
+INTERMEDIATE     cohorts, activity, attribution. Views.
     ↓
 MARTS            dimensions, facts and the retention / marketing marts. Tables.
 ```
@@ -121,8 +121,8 @@ restated advertising day survives into staging, and it is the highest.
 Uniqueness, not-null, accepted values, referential integrity,
 ranges, and the arithmetic relationships that should always hold —
 `clicks <= impressions`, `conversions <= clicks`,
-`active_users <= cohort_users`, `daily <= weekly <= monthly` active users, and
-retention that cannot increase with time.
+`active_workspaces <= workspaces`, `customers <= workspaces_created`, and every
+workspace being active in its first month.
 
 ### Personal data
 
@@ -138,21 +138,20 @@ of the same name reaches the marts, the only schema the reporting role can read.
 | `dim_users`, `dim_campaigns` | current state, with attributes as at signup |
 | `fct_sessions` | one row per session, with cohort |
 | `fct_campaign_performance_daily` | cost and outcome per campaign per day |
-| `mart_user_retention_cohorts` | the retention triangle |
-| `mart_daily_active_users` | DAU / WAU / MAU and stickiness |
 | `mart_campaign_roi` | CAC, cost per signup, return on ad spend |
-| `mart_budget_change_results` | Customers won and what they cost, before and after a budget review |
-| `mart_acquisition_to_teams` | What became of the teams a campaign's users created |
-| `mart_acquisition_retention` | **retention by what acquired the user** |
-| `mart_workspace_retention_cohorts`, `mart_workspace_retention_segments` | do teams keep sending messages, by cohort and by segment |
-| `mart_workspace_revenue_retention`, `mart_workspace_revenue_monthly` | does revenue from existing teams grow |
-| `mart_workspace_engagement_daily`, `mart_workspace_magic_moment` | how often teams use the app, and what lasting ones do early |
-| `mart_member_retention` | do the people in a team stay |
+| `mart_budget_change_results` | customers won and what they cost, before and after a budget review |
+| `mart_acquisition_funnel` | **from an ad to a customer who stays: spend, signups, workspaces, customers, revenue** |
+| `mart_workspace_retention_cohorts` | do workspaces stay, by cohort and by the ad that brought them |
+| `mart_workspace_revenue_retention` | do the customers who stay pay more, split the same way |
+| `mart_workspace_magic_moment` | what lasting workspaces do early |
 
-`mart_acquisition_retention` is the model the whole platform exists to produce.
-A campaign with the lowest cost per signup is not the best campaign if the users
-it buys never come back, so cost and week-4 retention are reported together,
-along with cost per *retained* user.
+People sign up free. **The customer is the workspace** a person creates, once it
+pays. `mart_acquisition_funnel` is the model the whole platform exists to
+produce: the campaign with the cheapest signups is not the best one if few of
+them become customers, or if those customers leave.
+
+The retention marts hold counts and dollars per cohort and source. Sum them over
+whatever you compare, then divide; never average the rates.
 
 Two details worth knowing when reading these:
 
@@ -190,21 +189,18 @@ templater is configured with stubs in `sqlfluff_libs/` instead of the dbt
 templater. Neither executes anything: a model can parse and lint cleanly and
 still be wrong about the data. `make build` is the real gate.
 
-### Team workspaces
+### Workspaces
 
 Workspaces are part of the application database, so their models sit with the
 other app models (`stg_app__workspace*`, `int_workspace_*`, `marts/retention`).
 
 **Before deploying to nonprod:** its landing schema needs the five workspace
 tables, including `workspaces.created_by_user_id`, which the simulator does not
-create yet. Without them the CI and deploy builds fail.
+create yet. Without them the CI and deploy builds fail. The simulator also still
+writes `subscriptions` and `users.plan`, which nothing here reads.
 
-`make workspace-check` compares the marts with the simulator's answer key.
-`make dashboard` builds the retention dashboard, and the return-on-ad-spend one, in the
-local Metabase, reading
+`make dashboard` builds the dashboard in the local Metabase, reading
 `DAT_DEV_MARTS`. It needs `METABASE_API_KEY=...` in `.env.metabase`.
-
-The findings are in [docs/retention-report.md](docs/retention-report.md).
 
 ## CI/CD
 
@@ -251,8 +247,9 @@ non-zero" only sends somebody to the logs.
   schema rather than dbt's `marts_staging` style, so the warehouse layout
   matches the pipeline's vocabulary. The `ci` target is the exception: there
   everything goes into the one throwaway schema.
-* Staging models never collapse a CDC log. Deduplicating there would destroy
-  the history the SCD2 models are built from.
+* `stg_app__users` never collapses the CDC log: deduplicating there would destroy
+  the history the SCD2 model is built from. The other app staging models keep only
+  the latest version of each row, because nothing needs their history.
 * `dbt_project.yml` sets dbt's strict flags (`require_generic_test_arguments_property`
   and friends), so the project cannot drift back onto YAML shapes that dbt 2.0
   removes.

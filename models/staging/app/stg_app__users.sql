@@ -28,7 +28,6 @@ renamed as (
         upper(trim(country)) as country_code,
         lower(trim(signup_channel)) as signup_channel,
         nullif(trim(acquisition_campaign_id), '') as acquisition_campaign_id,
-        lower(trim(plan)) as plan,
         lower(trim(status)) as status,
         created_at,
         updated_at,

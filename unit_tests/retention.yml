@@ -2,83 +2,79 @@
 # work out by hand.
 
 unit_tests:
-  - name: workspace_heatmap_separates_messaging_from_opening
+  - name: workspace_heatmap_counts_messages_not_visits
     description: >
       Two teams. In period 1 one writes and the other only opens the app, so
-      retention is 50% by value received and 100% by logins. Period 2 is not
-      over yet at the as-of date and must say so.
+      retention is 50%. Period 2 is not over yet at the as-of date and must say
+      so. Every later cell is there too, as a zero and not as a gap.
     model: mart_workspace_retention_cohorts
     given:
       - input: ref('int_workspace_cohorts')
         format: sql
         rows: |
-          select 'a' as workspace_id, cast('2026-01-01' as date) as cohort_month,
-            cast('2026-01-31' as date) as cohort_last_day, cast('2026-04-29' as date) as as_of_date
-          union all
-          select 'b', cast('2026-01-01' as date), cast('2026-01-31' as date),
-            cast('2026-04-29' as date)
+          select
+            column1 as workspace_id, cast('2026-01-01' as date) as cohort_month,
+            cast('2026-01-31' as date) as cohort_last_day, cast('2026-04-29' as date) as as_of_date,
+            cast(null as varchar) as campaign_id, cast(null as varchar) as campaign_name,
+            cast(null as varchar) as country_code, 'organic' as channel,
+            'no ad' as acquisition_group
+          from values ('a'), ('b')
       - input: ref('int_workspace_activity_monthly')
         format: sql
         rows: |
-          select 'a' as workspace_id, 0 as period_number, true as is_messaged
-          union all
-          select 'b', 0, true
-          union all
-          select 'a', 1, true
-          union all
-          select 'b', 1, false
+          select column1 as workspace_id, column2 as period_number, column3 as is_messaged
+          from values ('a', 0, true), ('b', 0, true), ('a', 1, true), ('b', 1, false)
     expect:
       format: dict
       rows:
-        - {cohort_month: '2026-01-01', period_number: 0, active_workspaces: 2, opened_workspaces: 2, is_complete: true}
-        - {cohort_month: '2026-01-01', period_number: 1, active_workspaces: 1, opened_workspaces: 2, is_complete: true}
-        - {cohort_month: '2026-01-01', period_number: 2, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 3, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 4, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 5, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 6, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 7, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 8, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 9, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 10, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 11, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 12, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 13, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 14, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 15, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 16, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 17, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 18, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 19, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 20, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 21, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 22, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
-        - {cohort_month: '2026-01-01', period_number: 23, active_workspaces: 0, opened_workspaces: 0, is_complete: false}
+        - {channel: organic, period_number: 0, workspaces: 2, active_workspaces: 2, retention_rate: 1.0, is_complete: true}
+        - {channel: organic, period_number: 1, workspaces: 2, active_workspaces: 1, retention_rate: 0.5, is_complete: true}
+        - {channel: organic, period_number: 2, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 3, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 4, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 5, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 6, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 7, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 8, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 9, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 10, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 11, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 12, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 13, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 14, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 15, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 16, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 17, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 18, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 19, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 20, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 21, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 22, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
+        - {channel: organic, period_number: 23, workspaces: 2, active_workspaces: 0, retention_rate: 0.0, is_complete: false}
 
   - name: net_revenue_retention_matches_the_article
     description: >
       The article's example: ten customers at $100; a year later seven remain,
       paying $200. Customer retention 70%, revenue retention 140%. Gross caps
-      each at $100, so 70%. $100 setup fees halve the naive figure to 70%.
+      each at $100, so 70%.
     model: mart_workspace_revenue_retention
     given:
       - input: ref('int_workspace_mrr_monthly')
         format: sql
         rows: |
           {% for c in range(10) %}{% for n in [0, 12] %}
-          select '{{ c }}' as workspace_id, 'flat' as pricing_model, 'monthly' as billing_period,
+          select '{{ c }}' as workspace_id, 'cmp' as campaign_id, 'Ad' as campaign_name,
+            'VN' as country_code, 'search' as channel, 'raised' as acquisition_group,
             cast('2025-01-01' as date) as first_paid_date, cast('2026-06-30' as date) as as_of_date,
             {{ n }} as period_number, 100 as starting_mrr_usd,
-            {{ 100 if n == 0 else 200 if c < 7 else 0 }} as mrr_usd,
-            0 as recurring_invoiced_usd, {{ 100 if n == 0 else 0 }} as one_time_usd,
-            {{ 'true' if n == 0 or c < 6 else 'false' }} as is_using
+            {{ 100 if n == 0 else 200 if c < 7 else 0 }} as mrr_usd
           {% if not (c == 9 and n == 12) %}union all{% endif %}
           {% endfor %}{% endfor %}
     expect:
       format: dict
       rows:
-        - {period_number: 0, paying_customers: 10, using_customers: 10, mrr_usd: 1000, gross_retained_mrr_usd: 1000, customer_retention: 1.0, net_revenue_retention: 1.0, gross_revenue_retention: 1.0, revenue_retention_with_one_time_fees: 1.0}
-        - {period_number: 12, paying_customers: 7, using_customers: 6, mrr_usd: 1400, gross_retained_mrr_usd: 700, customer_retention: 0.7, net_revenue_retention: 1.4, gross_revenue_retention: 0.7, revenue_retention_with_one_time_fees: 0.7}
+        - {period_number: 0, paying_customers: 10, mrr_usd: 1000, gross_retained_mrr_usd: 1000, customer_retention: 1.0, net_revenue_retention: 1.0, gross_revenue_retention: 1.0}
+        - {period_number: 12, paying_customers: 7, mrr_usd: 1400, gross_retained_mrr_usd: 700, customer_retention: 0.7, net_revenue_retention: 1.4, gross_revenue_retention: 0.7}
 
   - name: magic_moment_measures_the_threshold_before_the_outcome
     description: >

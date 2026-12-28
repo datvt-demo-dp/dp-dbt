@@ -51,36 +51,6 @@ models:
           arguments:
             expression: "(is_current and valid_to = cast('9999-12-31 23:59:59' as timestamp_ntz)) or (not is_current and valid_to < cast('9999-12-31 23:59:59' as timestamp_ntz))"
 
-  - name: hist_app__subscriptions
-    description: Type 2 history of every subscription, derived from the CDC log.
-    columns:
-      - name: version_id
-        data_tests: [unique, not_null]
-      - name: subscription_id
-        data_tests: [not_null]
-      - name: user_id
-        data_tests: [not_null]
-      - name: version_number
-        data_tests: [not_null]
-      - name: valid_from
-        data_tests: [not_null]
-      - name: valid_to
-        data_tests: [not_null]
-      - name: is_current
-        data_tests: [not_null]
-      - name: mrr_usd
-        data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: [subscription_id, version_number]
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "valid_to >= valid_from"
-
 snapshots:
   - name: ads_campaigns_snapshot
     description: >

@@ -8,6 +8,5 @@
 {% macro scd2_models() -%}
     {{ return([
         {'model': 'hist_app__users', 'key': 'user_id'},
-        {'model': 'hist_app__subscriptions', 'key': 'subscription_id'},
     ]) }}
 {%- endmacro %}

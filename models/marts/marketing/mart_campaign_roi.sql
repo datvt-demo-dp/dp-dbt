@@ -1,10 +1,3 @@
-{{
-    config(
-        materialized='table',
-        tags=['marts', 'marketing']
-    )
-}}
-
 /*
     What each campaign cost and what it bought: the model both source systems
     exist to make possible.

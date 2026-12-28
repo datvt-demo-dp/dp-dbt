@@ -29,7 +29,10 @@ vars:
   ads_restatement_window_days: 7
   # When budgets last moved between campaigns, the first day of a month.
   # `mart_budget_change_results` compares the months on either side.
-  budget_review_date: '2026-07-01'
+  budget_review_date: '2026-01-01'
+  # The early action that separates teams that stay: this many messages in their
+  # first 30 days. `mart_workspace_magic_moment` shows this one sorts teams best.
+  magic_moment_messages: 1000
 
 models:
   data_platform:
@@ -46,7 +49,7 @@ models:
       +incremental_strategy: delete+insert
     intermediate:
       +schema: intermediate
-      +materialized: ephemeral
+      +materialized: view
     marts:
       +schema: marts
       +materialized: table

@@ -1,7 +1,5 @@
 {{
     config(
-        materialized='table',
-        tags=['marts', 'core'],
         cluster_by=['stat_date']
     )
 }}
@@ -33,8 +31,8 @@ signups as (
         sum(converted_signups) as converted_signups,
         sum(still_paying) as still_paying,
         sum(current_mrr_usd) as current_mrr_usd,
-        sum(customers_won_in_30_days) as customers_won_in_30_days,
-        sum(mrr_won_in_30_days_usd) as mrr_won_in_30_days_usd
+        sum(customers_won_in_60_days) as customers_won_in_60_days,
+        sum(mrr_won_in_60_days_usd) as mrr_won_in_60_days_usd
     from {{ ref('int_signup_attribution') }}
     group by campaign_id, signup_date
 
@@ -60,8 +58,8 @@ select
     coalesce(signups.converted_signups, 0) as converted_signups,
     coalesce(signups.still_paying, 0) as still_paying,
     coalesce(signups.current_mrr_usd, 0) as current_mrr_usd,
-    coalesce(signups.customers_won_in_30_days, 0) as customers_won_in_30_days,
-    coalesce(signups.mrr_won_in_30_days_usd, 0) as mrr_won_in_30_days_usd,
+    coalesce(signups.customers_won_in_60_days, 0) as customers_won_in_60_days,
+    coalesce(signups.mrr_won_in_60_days_usd, 0) as mrr_won_in_60_days_usd,
 
     {{ dbt_utils.safe_divide('spend.clicks', 'spend.impressions') }} as click_through_rate,
     {{ dbt_utils.safe_divide('spend.spend_usd', 'spend.clicks') }} as cost_per_click,
@@ -70,7 +68,10 @@ select
 
     spend.stat_date < dateadd(
         'day', -{{ var('ads_restatement_window_days') }}, {{ utc_today() }}
-    ) as is_final
+    ) as is_final,
+
+    -- Everybody who signed up in this month has had 60 days to pay.
+    {{ month_has_had_60_days('spend.stat_date') }} as is_comparable
 
 from spend
 left join signups

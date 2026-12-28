@@ -8,7 +8,7 @@
 /*
     Sessions, collapsed to one row per session.
 
-    Unlike users and subscriptions, a session is never meaningfully updated
+    Unlike a user, a session is never meaningfully updated
     after it ends, so there is no history worth keeping -- only the latest
     version of each session, with deleted sessions removed. Deletions here come
     from erasure requests cascading from `app.users`.

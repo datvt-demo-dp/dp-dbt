@@ -26,7 +26,7 @@ unit_tests:
           select
             1 as user_id, 'a@example.com' as email, 'A' as full_name,
             'VN' as country_code, 'paid_search' as signup_channel,
-            'cmp_1' as acquisition_campaign_id, 'free' as plan, 'active' as status,
+            'cmp_1' as acquisition_campaign_id, 'active' as status,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
             cast(null as number) as _dlt_lsn,
@@ -42,11 +42,11 @@ unit_tests:
           valid_to: '9999-12-31 23:59:59'
           is_current: true
           is_deleted: false
-          plan: 'free'
+          status: 'active'
 
   - name: scd2_tracked_change_opens_a_second_version
     description: >
-      A plan change closes the first window exactly where the second opens, so
+      A status change closes the first window exactly where the second opens, so
       a point-in-time join has no gap and no overlap.
     model: hist_app__users
     overrides:
@@ -59,7 +59,7 @@ unit_tests:
           select
             1 as user_id, 'a@example.com' as email, 'A' as full_name,
             'VN' as country_code, 'paid_search' as signup_channel,
-            'cmp_1' as acquisition_campaign_id, 'free' as plan, 'active' as status,
+            'cmp_1' as acquisition_campaign_id, 'active' as status,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
             cast(null as number) as _dlt_lsn,
@@ -67,7 +67,7 @@ unit_tests:
             '1700000000.0' as _dlt_load_id, 'id1' as _dlt_id
           union all
           select
-            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'pro', 'active',
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'churned',
             cast('2026-01-01 00:00:00' as timestamp_ntz),
             cast('2026-02-01 09:30:00' as timestamp_ntz),
             100, cast(null as timestamp_ntz), '1700000100.0', 'id2'
@@ -80,14 +80,14 @@ unit_tests:
           valid_to: '2026-02-01 09:30:00'
           is_current: false
           is_deleted: false
-          plan: 'free'
+          status: 'active'
         - user_id: 1
           version_number: 2
           valid_from: '2026-02-01 09:30:00'
           valid_to: '9999-12-31 23:59:59'
           is_current: true
           is_deleted: false
-          plan: 'pro'
+          status: 'churned'
 
   - name: scd2_untracked_change_does_not_open_a_version
     description: >
@@ -104,7 +104,7 @@ unit_tests:
           select
             1 as user_id, 'old@example.com' as email, 'A' as full_name,
             'VN' as country_code, 'paid_search' as signup_channel,
-            'cmp_1' as acquisition_campaign_id, 'free' as plan, 'active' as status,
+            'cmp_1' as acquisition_campaign_id, 'active' as status,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
             cast(null as number) as _dlt_lsn,
@@ -112,7 +112,7 @@ unit_tests:
             '1700000000.0' as _dlt_load_id, 'id1' as _dlt_id
           union all
           select
-            1, 'new@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'free', 'active',
+            1, 'new@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'active',
             cast('2026-01-01 00:00:00' as timestamp_ntz),
             cast('2026-03-01 00:00:00' as timestamp_ntz),
             200, cast(null as timestamp_ntz), '1700000200.0', 'id2'
@@ -140,7 +140,7 @@ unit_tests:
           select
             1 as user_id, 'a@example.com' as email, 'A' as full_name,
             'VN' as country_code, 'paid_search' as signup_channel,
-            'cmp_1' as acquisition_campaign_id, 'pro' as plan, 'active' as status,
+            'cmp_1' as acquisition_campaign_id, 'churned' as status,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
             cast(null as number) as _dlt_lsn,
@@ -148,7 +148,7 @@ unit_tests:
             '1700000000.0' as _dlt_load_id, 'id1' as _dlt_id
           union all
           select
-            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'pro', 'active',
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'churned',
             cast('2026-01-01 00:00:00' as timestamp_ntz),
             cast('2026-01-01 00:00:00' as timestamp_ntz),
             300, cast('2026-04-01 12:00:00' as timestamp_ntz), '1700000300.0', 'id2'
@@ -183,20 +183,20 @@ unit_tests:
           select
             1 as user_id, 'a@example.com' as email, 'A' as full_name,
             'VN' as country_code, 'paid_search' as signup_channel,
-            'cmp_1' as acquisition_campaign_id, 'free' as plan, 'active' as status,
+            'cmp_1' as acquisition_campaign_id, 'active' as status,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
             10 as _dlt_lsn, cast(null as timestamp_ntz) as _dlt_deleted_ts,
             '1700000000.0' as _dlt_load_id, 'id1' as _dlt_id
           union all
           select
-            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'starter', 'active',
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'churned',
             cast('2026-01-01 00:00:00' as timestamp_ntz),
             cast('2026-01-02 00:00:00' as timestamp_ntz),
             20, cast(null as timestamp_ntz), '1700000000.0', 'id2'
           union all
           select
-            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'business', 'active',
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'suspended',
             cast('2026-01-01 00:00:00' as timestamp_ntz),
             cast('2026-01-03 00:00:00' as timestamp_ntz),
             30, cast(null as timestamp_ntz), '1700000000.0', 'id3'
@@ -205,15 +205,15 @@ unit_tests:
       rows:
         - user_id: 1
           version_number: 1
-          plan: 'free'
+          status: 'active'
           is_current: false
         - user_id: 1
           version_number: 2
-          plan: 'starter'
+          status: 'churned'
           is_current: false
         - user_id: 1
           version_number: 3
-          plan: 'business'
+          status: 'suspended'
           is_current: true
 
   - name: scd2_clock_skew_cannot_invert_a_window
@@ -232,14 +232,14 @@ unit_tests:
           select
             1 as user_id, 'a@example.com' as email, 'A' as full_name,
             'VN' as country_code, 'paid_search' as signup_channel,
-            'cmp_1' as acquisition_campaign_id, 'free' as plan, 'active' as status,
+            'cmp_1' as acquisition_campaign_id, 'active' as status,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
             cast('2026-06-01 00:00:00' as timestamp_ntz) as updated_at,
             10 as _dlt_lsn, cast(null as timestamp_ntz) as _dlt_deleted_ts,
             '1700000000.0' as _dlt_load_id, 'id1' as _dlt_id
           union all
           select
-            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'pro', 'active',
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'churned',
             cast('2026-01-01 00:00:00' as timestamp_ntz),
             cast('2026-01-15 00:00:00' as timestamp_ntz),
             20, cast(null as timestamp_ntz), '1700000000.0', 'id2'
@@ -272,14 +272,14 @@ unit_tests:
           select
             1 as user_id, 'a@example.com' as email, 'A' as full_name,
             'VN' as country_code, 'paid_search' as signup_channel,
-            'cmp_1' as acquisition_campaign_id, 'pro' as plan, 'active' as status,
+            'cmp_1' as acquisition_campaign_id, 'churned' as status,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
             cast('2026-05-01 00:00:00' as timestamp_ntz) as updated_at,
             500 as _dlt_lsn, cast(null as timestamp_ntz) as _dlt_deleted_ts,
             '1700000500.0' as _dlt_load_id, 'id2' as _dlt_id
           union all
           select
-            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'free', 'active',
+            1, 'a@example.com', 'A', 'VN', 'paid_search', 'cmp_1', 'active',
             cast('2026-01-01 00:00:00' as timestamp_ntz),
             cast('2026-01-01 00:00:00' as timestamp_ntz),
             cast(null as number), cast(null as timestamp_ntz), '1700000000.0', 'id1'
@@ -288,11 +288,11 @@ unit_tests:
       rows:
         - user_id: 1
           version_number: 1
-          plan: 'free'
+          status: 'active'
           is_current: false
         - user_id: 1
           version_number: 2
-          plan: 'pro'
+          status: 'churned'
           is_current: true
 
   - name: scd2_separate_keys_do_not_interfere
@@ -312,7 +312,7 @@ unit_tests:
             1 as user_id, 'a@example.com' as email, 'A' as full_name,
             'VN' as country_code, 'paid_search' as signup_channel,
             cast(null as varchar) as acquisition_campaign_id,
-            'free' as plan, 'active' as status,
+            'active' as status,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as updated_at,
             10 as _dlt_lsn, cast(null as timestamp_ntz) as _dlt_deleted_ts,
@@ -320,14 +320,14 @@ unit_tests:
           union all
           select
             2, 'b@example.com', 'B', 'SG', 'organic', cast(null as varchar),
-            'free', 'active',
+            'active',
             cast('2026-02-01 00:00:00' as timestamp_ntz),
             cast('2026-02-01 00:00:00' as timestamp_ntz),
             20, cast(null as timestamp_ntz), '1700000000.0', 'id2'
           union all
           select
             1, 'a@example.com', 'A', 'VN', 'paid_search', cast(null as varchar),
-            'pro', 'active',
+            'churned',
             cast('2026-01-01 00:00:00' as timestamp_ntz),
             cast('2026-03-01 00:00:00' as timestamp_ntz),
             30, cast(null as timestamp_ntz), '1700000000.0', 'id3'

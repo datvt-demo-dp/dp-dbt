@@ -38,13 +38,6 @@ sources:
               Set when the change was a DELETE. The row keeps its last known
               values, because the source table has REPLICA IDENTITY FULL.
 
-      - name: subscriptions
-        description: Change log of `app.subscriptions`.
-        config:
-          freshness:
-            warn_after: {count: 3, period: hour}
-            error_after: {count: 12, period: hour}
-
       - name: sessions
         description: >
           Change log of `app.sessions`. The application never updates a session

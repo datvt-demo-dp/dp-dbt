@@ -1,10 +1,3 @@
-{{
-    config(
-        materialized='table',
-        tags=['marts', 'marketing']
-    )
-}}
-
 /*
     What happened after budgets moved between campaigns.
 
@@ -12,40 +5,19 @@
     months after, zeros included: a stopped campaign spending nothing is part of
     the result.
 
-    Only whole months whose signups have all had 30 days to pay are compared.
+    Only whole months whose signups have all had 60 days to pay are compared.
     Without that, the newest months always look worse than they are.
 
     This is a before and after, not an experiment. `action = 'unchanged'` is the
     closest thing here to a control group: what moved there moved without us.
 */
 
-{% set review_date = "cast('" ~ var('budget_review_date') ~ "' as date)" %}
-
 with daily as (
 
     select
         *,
-        case when stat_date < {{ review_date }} then 'before' else 'after' end as period,
-        dateadd('day', 30, last_day(stat_date, 'month')) <= {{ utc_today() }} as is_comparable
+        {{ review_period('stat_date') }} as period
     from {{ ref('fct_campaign_performance_daily') }}
-
-),
-
-budgets as (
-
-    -- The budget in force on either side of the review, from campaign history.
-    select
-        campaign_id,
-        max_by(
-            case when period = 'before' then daily_budget_usd_on_day end,
-            case when period = 'before' then stat_date end
-        ) as budget_before_usd,
-        min_by(
-            case when period = 'after' then daily_budget_usd_on_day end,
-            case when period = 'after' then stat_date end
-        ) as budget_after_usd
-    from daily
-    group by campaign_id
 
 ),
 
@@ -68,8 +40,8 @@ totals as (
         sum(spend_usd) as spend_usd,
         sum(platform_conversions) as platform_conversions,
         sum(signups) as signups,
-        sum(customers_won_in_30_days) as customers_won_in_30_days,
-        sum(mrr_won_in_30_days_usd) as mrr_won_in_30_days_usd
+        sum(customers_won_in_60_days) as customers_won_in_60_days,
+        sum(mrr_won_in_60_days_usd) as mrr_won_in_60_days_usd
     from daily
     where is_comparable
     group by campaign_id, period
@@ -84,26 +56,18 @@ select
     periods.period,
     periods.months_in_period,
 
-    case
-        when budgets.budget_before_usd is null then 'new'
-        when budgets.budget_after_usd is null then 'stopped'
-        when budgets.budget_after_usd > budgets.budget_before_usd then 'raised'
-        when budgets.budget_after_usd < budgets.budget_before_usd then 'cut'
-        else 'unchanged'
-    end as action,
-    coalesce(budgets.budget_before_usd, 0) as budget_before_usd,
-    coalesce(budgets.budget_after_usd, 0) as budget_after_usd,
+    campaigns.action,
+    campaigns.budget_before_usd,
+    campaigns.budget_after_usd,
 
     coalesce(totals.spend_usd, 0) as spend_usd,
     coalesce(totals.platform_conversions, 0) as platform_conversions,
     coalesce(totals.signups, 0) as signups,
-    coalesce(totals.customers_won_in_30_days, 0) as customers_won_in_30_days,
-    coalesce(totals.mrr_won_in_30_days_usd, 0) as mrr_won_in_30_days_usd
+    coalesce(totals.customers_won_in_60_days, 0) as customers_won_in_60_days,
+    coalesce(totals.mrr_won_in_60_days_usd, 0) as mrr_won_in_60_days_usd
 
-from budgets
+from {{ ref('int_campaign_budget_actions') }} as campaigns
 cross join periods
-inner join {{ ref('dim_campaigns') }} as campaigns
-    on budgets.campaign_id = campaigns.campaign_id
 left join totals
-    on budgets.campaign_id = totals.campaign_id
+    on campaigns.campaign_id = totals.campaign_id
         and periods.period = totals.period

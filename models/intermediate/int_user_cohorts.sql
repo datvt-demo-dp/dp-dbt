@@ -1,5 +1,3 @@
-{{ config(tags=['intermediate']) }}
-
 /*
     One row per user: when they signed up and what acquired them.
 
@@ -26,8 +24,6 @@ current_version as (
 
     select
         user_id,
-        plan as current_plan,
-        status as current_status,
         is_deleted
     from {{ ref('hist_app__users') }}
     where is_current
@@ -38,15 +34,20 @@ select
     first_version.user_id,
     first_version.signup_channel,
     first_version.acquisition_campaign_id,
+    -- Where they came from when no campaign can be named: a free channel, or an
+    -- ad whose campaign was never recorded.
+    case
+        when first_version.acquisition_campaign_id is not null then 'campaign'
+        when first_version.signup_channel in ('organic', 'direct', 'referral')
+            then first_version.signup_channel
+        else 'lost campaign'
+    end as acquisition_source,
     first_version.country_code,
     first_version.created_at as signed_up_at,
     {{ utc_date('first_version.created_at') }} as signup_date,
     date_trunc('week', {{ utc_date('first_version.created_at') }}) as cohort_week,
     date_trunc('month', {{ utc_date('first_version.created_at') }}) as cohort_month,
-    current_version.current_plan,
-    current_version.current_status,
     current_version.is_deleted,
-    current_version.current_plan <> 'free' as is_paid_now,
     first_version.acquisition_campaign_id is not null as is_attributed
 
 from first_version

@@ -1,7 +1,5 @@
 {{
     config(
-        materialized='table',
-        tags=['marts', 'core'],
         cluster_by=['signup_date']
     )
 }}
@@ -24,9 +22,6 @@ with current_users as (
         user_id,
         email,
         country_code,
-        signup_channel,
-        acquisition_campaign_id,
-        plan,
         status,
         created_at,
         valid_from as current_version_from,
@@ -41,6 +36,8 @@ cohorts as (
 
     select
         user_id,
+        signup_channel,
+        acquisition_campaign_id,
         signup_date,
         cohort_week,
         cohort_month,
@@ -69,9 +66,8 @@ select
     -- anyone who already has an address can hash it and look for it.
     sha2(current_users.email, 256) as email_hash,
     current_users.country_code,
-    current_users.signup_channel,
-    current_users.acquisition_campaign_id,
-    current_users.plan,
+    cohorts.signup_channel,
+    cohorts.acquisition_campaign_id,
     current_users.status,
     current_users.created_at,
     cohorts.signup_date,
@@ -79,7 +75,6 @@ select
     cohorts.cohort_month,
     cohorts.is_attributed,
 
-    current_users.plan <> 'free' as is_paid,
     current_users.status = 'active' as is_active,
     current_users.total_versions as version_count,
     current_users.current_version_from as current_since,

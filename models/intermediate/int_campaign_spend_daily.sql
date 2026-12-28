@@ -1,5 +1,3 @@
-{{ config(tags=['intermediate']) }}
-
 /*
     Daily advertising spend and delivery, with the campaign's attributes as they
     were on that day.

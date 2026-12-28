@@ -9,7 +9,7 @@ with results as (
     select
         sum(spend_usd) as spend_usd,
         sum(signups) as signups,
-        sum(customers_won_in_30_days) as customers
+        sum(customers_won_in_60_days) as customers
     from {{ ref('mart_budget_change_results') }}
 
 ),
@@ -19,9 +19,9 @@ daily as (
     select
         sum(spend_usd) as spend_usd,
         sum(signups) as signups,
-        sum(customers_won_in_30_days) as customers
+        sum(customers_won_in_60_days) as customers
     from {{ ref('fct_campaign_performance_daily') }}
-    where dateadd('day', 30, last_day(stat_date, 'month')) <= {{ utc_today() }}
+    where {{ month_has_had_60_days('stat_date') }}
 
 )
 

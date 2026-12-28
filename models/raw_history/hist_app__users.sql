@@ -1,9 +1,6 @@
 {{
     config(
-        materialized='incremental',
-        incremental_strategy='delete+insert',
         unique_key='user_id',
-        tags=['raw_history', 'scd2'],
         cluster_by=['user_id']
     )
 }}
@@ -16,7 +13,7 @@
     so a point-in-time join still knows what the user looked like and when they
     stopped existing.
 
-    `plan`, `status` and `country_code` are the tracked attributes: a change to
+    `status`, `country_code` and the campaign are the tracked attributes: a change to
     one of them is what a cohort or retention question is actually about. A
     change to `email` or `full_name` alone does not create a version, because it
     would multiply the history without telling anyone anything.
@@ -26,7 +23,7 @@
     scd2_from_cdc(
         source_relation=ref('stg_app__users'),
         primary_key='user_id',
-        tracked_columns=['plan', 'status', 'country_code', 'acquisition_campaign_id'],
+        tracked_columns=['status', 'country_code', 'acquisition_campaign_id'],
         changed_at_column='updated_at',
         carried_columns=['email', 'full_name', 'signup_channel', 'created_at', 'updated_at']
     )

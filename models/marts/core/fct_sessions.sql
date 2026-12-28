@@ -1,7 +1,5 @@
 {{
     config(
-        materialized='table',
-        tags=['marts', 'core'],
         cluster_by=['session_date']
     )
 }}

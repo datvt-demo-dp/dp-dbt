@@ -93,12 +93,8 @@ dev: $(VENV) ## dbt against your own schemas: make dev ARGS="build --select mart
 image: ## Build the dbt-runner image the local Airflow runs
 	docker build -f docker/Dockerfile -t data-platform/dbt-runner:local .
 
-.PHONY: workspace-check
-workspace-check: $(VENV) ## Compare your workspace marts with the simulator's answer key
-	DEV_PREFIX=$(DEV_PREFIX) DEV_KEY=$(DEV_KEY) $(VENV)/bin/python scripts/check_answer_key.py
-
 .PHONY: dashboard
-dashboard: $(VENV) ## Build the ROAS and workspace dashboards in the local Metabase
+dashboard: $(VENV) ## Build the dashboard in the local Metabase
 	DEV_PREFIX=$(DEV_PREFIX) DEV_KEY=$(DEV_KEY) $(VENV)/bin/python scripts/metabase_dashboard.py
 
 .PHONY: docs

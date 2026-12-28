@@ -1,20 +1,20 @@
 /*
-    Customers won in their first 30 days, counted again straight from history.
+    Customers won within 60 days of the signup, counted again from the sources.
 
     Budget decisions are judged on this number. A wider window would flatter old
-    campaigns, whose users have had longer to pay. `int_signup_attribution` is
-    ephemeral, which a unit test cannot run, so this checks the result instead.
+    campaigns, whose users have had longer to pay. This checks the result of
+    `int_signup_attribution` against a separate count.
 */
 
 with first_payment as (
 
     select
-        user_id,
-        min(started_at) as paid_at
-    from {{ ref('hist_app__subscriptions') }}
-    where is_current
-        and not is_deleted
-    group by user_id
+        workspaces.created_by_user_id as user_id,
+        min(changes.effective_date) as paid_on
+    from {{ ref('stg_app__workspace_subscription_changes') }} as changes
+    inner join {{ ref('stg_app__workspaces') }} as workspaces
+        on changes.workspace_id = workspaces.workspace_id
+    group by workspaces.created_by_user_id
 
 ),
 
@@ -27,7 +27,7 @@ recounted as (
     inner join first_payment
         on users.user_id = first_payment.user_id
     where users.version_number = 1
-        and datediff('second', users.created_at, first_payment.paid_at) < 30 * 24 * 60 * 60
+        and first_payment.paid_on < dateadd('day', 60, {{ utc_date('users.created_at') }})
         -- Signups can land before their day's spend does.
         and {{ utc_date('users.created_at') }} < (
             select max(stat_date) from {{ ref('fct_campaign_performance_daily') }}
@@ -40,7 +40,7 @@ reported as (
 
     select
         campaign_id,
-        sum(customers_won_in_30_days) as customers
+        sum(customers_won_in_60_days) as customers
     from {{ ref('fct_campaign_performance_daily') }}
     where stat_date < (select max(stat_date) from {{ ref('fct_campaign_performance_daily') }})
     group by campaign_id

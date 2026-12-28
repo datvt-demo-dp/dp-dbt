@@ -3,98 +3,6 @@
 # will act on it.
 
 unit_tests:
-  - name: retention_triangle_reports_zeros_not_gaps
-    description: >
-      A cohort week with no returning users must appear as a zero, not vanish.
-      A chart cannot tell a missing row from a zero, and a gap reads as "no
-      data" when it means "nobody came back".
-    model: mart_user_retention_cohorts
-    given:
-      - input: ref('int_user_cohorts')
-        format: sql
-        rows: |
-          select 1 as user_id, cast('2026-01-05' as date) as cohort_week
-          union all
-          select 2, cast('2026-01-05' as date)
-      - input: ref('int_user_activity_daily')
-        format: sql
-        rows: |
-          select
-            1 as user_id, cast('2026-01-05' as date) as cohort_week,
-            0 as weeks_since_signup
-          union all
-          select 2, cast('2026-01-05' as date), 0
-          union all
-          select 1, cast('2026-01-05' as date), 1
-    expect:
-      format: dict
-      rows:
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 0
-          cohort_users: 2
-          active_users: 2
-          retention_rate: 1.0
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 1
-          cohort_users: 2
-          active_users: 1
-          retention_rate: 0.5
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 2
-          cohort_users: 2
-          active_users: 0
-          retention_rate: 0.0
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 3
-          cohort_users: 2
-          active_users: 0
-          retention_rate: 0.0
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 4
-          cohort_users: 2
-          active_users: 0
-          retention_rate: 0.0
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 5
-          cohort_users: 2
-          active_users: 0
-          retention_rate: 0.0
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 6
-          cohort_users: 2
-          active_users: 0
-          retention_rate: 0.0
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 7
-          cohort_users: 2
-          active_users: 0
-          retention_rate: 0.0
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 8
-          cohort_users: 2
-          active_users: 0
-          retention_rate: 0.0
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 9
-          cohort_users: 2
-          active_users: 0
-          retention_rate: 0.0
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 10
-          cohort_users: 2
-          active_users: 0
-          retention_rate: 0.0
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 11
-          cohort_users: 2
-          active_users: 0
-          retention_rate: 0.0
-        - cohort_week: '2026-01-05'
-          weeks_since_signup: 12
-          cohort_users: 2
-          active_users: 0
-          retention_rate: 0.0
-
   - name: campaign_roi_divides_by_zero_safely
     description: >
       A campaign that spent money and got no signups must report a NULL cost
@@ -173,6 +81,8 @@ unit_tests:
     description: >
       A deleted user must not appear in the dimension, while the history keeps
       them. A deletion is a fact about a user, not a reason to lose them.
+      The campaign and channel come from signup, even if the user's current
+      record says something else.
     model: dim_users
     given:
       - input: ref('hist_app__users')
@@ -180,16 +90,16 @@ unit_tests:
         rows: |
           select
             1 as user_id, 'a@example.com' as email, 'A' as full_name,
-            'VN' as country_code, 'organic' as signup_channel,
-            cast(null as varchar) as acquisition_campaign_id,
-            'pro' as plan, 'active' as status,
+            'VN' as country_code, 'paid_social' as signup_channel,
+            'cmp_later' as acquisition_campaign_id,
+            'active' as status,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as created_at,
             cast('2026-01-01 00:00:00' as timestamp_ntz) as valid_from,
             1 as version_number, true as is_current, false as is_deleted
           union all
           select
             2, 'b@example.com', 'B', 'SG', 'organic', cast(null as varchar),
-            'free', 'churned',
+            'churned',
             cast('2026-01-01 00:00:00' as timestamp_ntz),
             cast('2026-02-01 00:00:00' as timestamp_ntz),
             2, true, true
@@ -197,13 +107,16 @@ unit_tests:
         format: sql
         rows: |
           select
-            1 as user_id, cast('2026-01-01' as date) as signup_date,
+            1 as user_id, 'paid_search' as signup_channel,
+            'cmp_signup' as acquisition_campaign_id,
+            cast('2026-01-01' as date) as signup_date,
             cast('2025-12-29' as date) as cohort_week,
             cast('2026-01-01' as date) as cohort_month,
-            false as is_attributed
+            true as is_attributed
           union all
           select
-            2, cast('2026-01-01' as date), cast('2025-12-29' as date),
+            2, 'organic', cast(null as varchar),
+            cast('2026-01-01' as date), cast('2025-12-29' as date),
             cast('2026-01-01' as date), false
       - input: ref('int_user_activity_daily')
         format: sql
@@ -215,36 +128,26 @@ unit_tests:
       format: dict
       rows:
         - user_id: 1
-          plan: 'pro'
-          is_paid: true
+          signup_channel: paid_search
+          acquisition_campaign_id: cmp_signup
           is_active: true
           active_days: 1
           total_sessions: 2
 
-  - name: budget_results_label_what_was_done
-    description: >
-      The action comes from the budgets on either side of the review, and a
-      stopped campaign still has an "after" row, of zeros.
-    model: mart_budget_change_results
+  - name: budget_review_labels_what_was_done
+    description: The action comes from the budgets on either side of the review.
+    model: int_campaign_budget_actions
     overrides:
       vars:
         budget_review_date: '2024-02-01'
     given:
-      - input: ref('dim_campaigns')
+      - input: ref('int_campaign_spend_daily')
         format: sql
         rows: |
           select
             column1 as campaign_id, column1 as campaign_name,
-            'search' as channel, 'VN' as country_code
-          from values ('raised'), ('cut'), ('stopped'), ('unchanged'), ('new')
-      - input: ref('fct_campaign_performance_daily')
-        format: sql
-        rows: |
-          select
-            column1 as campaign_id, cast(column2 as date) as stat_date,
-            column3 as daily_budget_usd_on_day, column3 as spend_usd,
-            5 as platform_conversions, 4 as signups,
-            1 as customers_won_in_30_days, 12 as mrr_won_in_30_days_usd
+            'search' as channel, 'VN' as country_code,
+            cast(column2 as date) as stat_date, column3 as daily_budget_usd_on_day
           from values
             ('raised', '2024-01-31', 10), ('raised', '2024-02-01', 20),
             ('cut', '2024-01-31', 10), ('cut', '2024-02-01', 5),
@@ -254,48 +157,69 @@ unit_tests:
     expect:
       format: dict
       rows:
-        - {campaign_id: raised, period: before, action: raised, months_in_period: 1, spend_usd: 10, signups: 4}
-        - {campaign_id: raised, period: after, action: raised, months_in_period: 1, spend_usd: 20, signups: 4}
-        - {campaign_id: cut, period: before, action: cut, months_in_period: 1, spend_usd: 10, signups: 4}
-        - {campaign_id: cut, period: after, action: cut, months_in_period: 1, spend_usd: 5, signups: 4}
-        - {campaign_id: stopped, period: before, action: stopped, months_in_period: 1, spend_usd: 10, signups: 4}
-        - {campaign_id: stopped, period: after, action: stopped, months_in_period: 1, spend_usd: 0, signups: 0}
-        - {campaign_id: unchanged, period: before, action: unchanged, months_in_period: 1, spend_usd: 10, signups: 4}
-        - {campaign_id: unchanged, period: after, action: unchanged, months_in_period: 1, spend_usd: 10, signups: 4}
-        - {campaign_id: new, period: before, action: new, months_in_period: 1, spend_usd: 0, signups: 0}
-        - {campaign_id: new, period: after, action: new, months_in_period: 1, spend_usd: 10, signups: 4}
+        - {campaign_id: raised, action: raised, budget_before_usd: 10, budget_after_usd: 20}
+        - {campaign_id: cut, action: cut, budget_before_usd: 10, budget_after_usd: 5}
+        - {campaign_id: stopped, action: stopped, budget_before_usd: 10, budget_after_usd: 0}
+        - {campaign_id: unchanged, action: unchanged, budget_before_usd: 10, budget_after_usd: 10}
+        - {campaign_id: new, action: new, budget_before_usd: 0, budget_after_usd: 10}
 
-  - name: teams_are_judged_at_the_same_age
+  - name: a_stopped_campaign_still_has_an_after_row
+    description: Spending nothing is part of the result, so the row is there, of zeros.
+    model: mart_budget_change_results
+    overrides:
+      vars:
+        budget_review_date: '2024-02-01'
+    given:
+      - input: ref('int_campaign_budget_actions')
+        format: sql
+        rows: |
+          select
+            column1 as campaign_id, column1 as campaign_name, 'search' as channel,
+            'VN' as country_code, 10 as budget_before_usd, column2 as budget_after_usd,
+            column1 as action
+          from values ('stopped', 0), ('unchanged', 10)
+      - input: ref('fct_campaign_performance_daily')
+        format: sql
+        rows: |
+          select
+            column1 as campaign_id, cast(column2 as date) as stat_date, 10 as spend_usd,
+            5 as platform_conversions, 4 as signups,
+            1 as customers_won_in_60_days, 12 as mrr_won_in_60_days_usd,
+            true as is_comparable
+          from values ('stopped', '2024-01-31'), ('unchanged', '2024-01-31'),
+            ('unchanged', '2024-02-01')
+    expect:
+      format: dict
+      rows:
+        - {campaign_id: stopped, period: before, months_in_period: 1, spend_usd: 10, signups: 4}
+        - {campaign_id: stopped, period: after, months_in_period: 1, spend_usd: 0, signups: 0}
+        - {campaign_id: unchanged, period: before, months_in_period: 1, spend_usd: 10, signups: 4}
+        - {campaign_id: unchanged, period: after, months_in_period: 1, spend_usd: 10, signups: 4}
+
+  - name: workspaces_are_judged_at_the_same_age
     description: >
-      Three users from one campaign each create a team. One team wrote in its
+      Three users from one campaign each create a workspace. One wrote in its
       fourth month, one did not, and one is too young to be judged: it counts as
-      created, and not as lost. A user without a team still counts as a signup.
-    model: mart_acquisition_to_teams
+      created, and not as lost. A user without a workspace still counts as a
+      signup. Only messages from the first 30 days count for the magic moment.
+    model: mart_acquisition_funnel
     overrides:
       vars:
         budget_review_date: '2024-07-01'
+        magic_moment_messages: 2000
     given:
       - input: ref('int_user_cohorts')
         format: sql
         rows: |
           select
             column1 as user_id, cast('2024-01-01' as date) as signup_date,
-            'cmp_1' as acquisition_campaign_id, 'paid_search' as signup_channel
+            'cmp_1' as acquisition_campaign_id, 'campaign' as acquisition_source
           from values ('a'), ('b'), ('c'), ('d')
-      - input: ref('hist_app__subscriptions')
+      - input: ref('int_workspace_customers')
         format: sql
         rows: |
-          select
-            'a' as user_id, 'active' as status, 39 as mrr_usd,
-            true as is_current, false as is_deleted
-      - input: ref('stg_app__workspace_subscription_changes')
-        format: sql
-        rows: |
-          select
-            column1 as workspace_id, cast(column2 as date) as effective_date,
-            column3 as mrr_usd
-          from values ('team_a', '2024-02-01', 100), ('team_a', '2024-04-01', 150),
-            ('team_b', '2024-02-01', 80), ('team_b', '2024-03-01', 0)
+          select column1 as workspace_id, column2 as current_mrr_usd
+          from values ('team_a', 150), ('team_b', 0)
       - input: ref('int_workspace_cohorts')
         format: sql
         rows: |
@@ -303,13 +227,16 @@ unit_tests:
             column1 as workspace_id, column2 as created_by_user_id,
             cast(column3 as date) as created_date, cast('2024-06-01' as date) as as_of_date
           from values ('team_a', 'a', '2024-01-02'), ('team_b', 'b', '2024-01-02'),
-            ('team_c', 'c', '2024-05-01'), ('old_team', null, '2023-01-01')
+            ('team_c', 'c', '2024-05-10'), ('orphan', null, '2024-01-02')
       - input: ref('int_workspace_activity_monthly')
         format: sql
         rows: |
-          select 'team_a' as workspace_id, 3 as period_number, true as is_messaged
-          union all
-          select 'team_b', 3, false
+          select
+            column1 as workspace_id, column2 as period_number,
+            column3 as is_messaged, column4 as messages_sent
+          from values ('team_a', 0, true, 2000), ('team_a', 3, true, 10),
+            ('team_b', 0, true, 100), ('team_b', 1, true, 9000), ('team_b', 3, false, 0),
+            ('team_c', 0, true, 5000)
       - input: ref('fct_campaign_performance_daily')
         format: sql
         rows: |
@@ -325,10 +252,11 @@ unit_tests:
           review_period: 'before'
           spend_usd: 50
           signups: 4
-          personal_customers: 1
-          personal_mrr_usd: 39
-          teams_created: 3
-          paying_teams: 1
-          team_mrr_usd: 150
-          teams_old_enough: 2
-          teams_active_in_month_3: 1
+          workspaces_created: 3
+          workspaces_30_days_old: 2
+          workspaces_with_magic_moment: 1
+          workspaces_120_days_old: 2
+          workspaces_active_in_month_3: 1
+          customers: 2
+          still_paying: 1
+          current_mrr_usd: 150

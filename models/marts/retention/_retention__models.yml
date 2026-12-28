@@ -1,58 +1,10 @@
 version: 2
 
 models:
-  - name: mart_user_retention_cohorts
-    description: >
-      The retention triangle. Every (cohort, week) cell is present, including
-      the zeros; cells that have not happened yet are `is_complete = false`.
-    columns:
-      - name: cohort_week
-        data_tests: [not_null]
-      - name: weeks_since_signup
-        data_tests:
-          - not_null
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-                max_value: 12
-      - name: retention_rate
-        data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-                max_value: 1
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: [cohort_week, weeks_since_signup]
-      # Week 0 is every user's signup week, so it can never exceed the cohort.
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "active_users <= cohort_users"
-
-  - name: mart_daily_active_users
-    description: Daily, weekly and monthly active users, and stickiness.
-    columns:
-      - name: activity_date
-        data_tests: [unique, not_null]
-      - name: daily_active_users
-        data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-    data_tests:
-      # Nested windows: a day's actives are inside its week, which is inside its
-      # month. If this ever fails, the window join is wrong.
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "daily_active_users <= weekly_active_users"
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "weekly_active_users <= monthly_active_users"
-
   - name: mart_workspace_retention_cohorts
     description: >
-      The heatmap. Every (cohort, period) cell is present, zeros included.
+      Workspaces still sending messages, by cohort month, source and 30-day
+      period. Every cell is present, zeros included. Sum, then divide.
     columns:
       - name: retention_rate
         data_tests:
@@ -60,63 +12,28 @@ models:
               arguments:
                 min_value: 0
                 max_value: 1
-                row_condition: "retention_rate is not null"
-      - name: opened_rate
+      - name: acquisition_group
+        description: What the budget review did to the campaign that brought them, or `no ad`.
         data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
+          - accepted_values:
               arguments:
-                min_value: 0
-                max_value: 1
-                row_condition: "opened_rate is not null"
+                values: ['raised', 'cut or stopped', 'unchanged', 'new', 'no ad', 'unknown']
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: [cohort_month, period_number]
+            combination_of_columns: [cohort_month, campaign_id, channel, period_number]
       - dbt_utils.expression_is_true:
           arguments:
-            expression: "active_workspaces <= opened_workspaces"
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "opened_workspaces <= workspaces"
+            expression: "active_workspaces <= workspaces"
+      # A team's creator writes on the first day, so every team starts active.
       - dbt_utils.expression_is_true:
           arguments:
             expression: "period_number > 0 or active_workspaces = workspaces"
 
-  - name: mart_workspace_retention_segments
-    description: >
-      Retention curves pooled over completed cohorts, one slice at a time.
-    columns:
-      - name: retention_rate
-        data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-                max_value: 1
-                row_condition: "retention_rate is not null"
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: [dimension, dimension_value, period_number]
-
-  - name: mart_member_retention
-    description: >
-      D7, D30 and D90 retention of members.
-    columns:
-      - name: retention_rate
-        data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-                max_value: 1
-                row_condition: "retention_rate is not null"
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns: [dimension, dimension_value, milestone_day]
-
   - name: mart_workspace_revenue_retention
     description: >
-      Net, gross, customer and usage retention of paying customers.
+      Net, gross and customer retention of paying customers, by first-paid month,
+      source and 30-day period. Sum, then divide.
     columns:
       - name: gross_revenue_retention
         data_tests:
@@ -124,25 +41,22 @@ models:
               arguments:
                 min_value: 0
                 max_value: 1
-                row_condition: "gross_revenue_retention is not null"
       - name: customer_retention
         data_tests:
           - dbt_expectations.expect_column_values_to_be_between:
               arguments:
                 min_value: 0
                 max_value: 1
-                row_condition: "customer_retention is not null"
-      - name: usage_retention
+      - name: acquisition_group
+        description: What the budget review did to the campaign that brought them, or `no ad`.
         data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
+          - accepted_values:
               arguments:
-                min_value: 0
-                max_value: 1
-                row_condition: "usage_retention is not null"
+                values: ['raised', 'cut or stopped', 'unchanged', 'new', 'no ad', 'unknown']
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: [first_paid_month, pricing_model, billing_period, period_number]
+            combination_of_columns: [first_paid_month, campaign_id, channel, period_number]
       - dbt_utils.expression_is_true:
           arguments:
             expression: "gross_retained_mrr_usd <= mrr_usd"
@@ -152,24 +66,6 @@ models:
       - dbt_utils.expression_is_true:
           arguments:
             expression: "period_number > 0 or mrr_usd = starting_mrr_usd"
-
-  - name: mart_workspace_revenue_monthly
-    description: >
-      MRR at each month end, from new and from existing customers.
-    columns:
-      - name: existing_customer_share
-        data_tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-                max_value: 1
-                row_condition: "existing_customer_share is not null"
-      - name: revenue_month
-        data_tests: [unique, not_null]
-    data_tests:
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "existing_customer_mrr_usd <= mrr_usd"
 
   - name: mart_workspace_magic_moment
     description: >
@@ -202,17 +98,3 @@ models:
       - dbt_utils.expression_is_true:
           arguments:
             expression: "reached_and_retained <= reached_workspaces"
-
-  - name: mart_workspace_engagement_daily
-    description: >
-      Daily, weekly and monthly active members, and stickiness.
-    columns:
-      - name: activity_date
-        data_tests: [unique, not_null]
-    data_tests:
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "daily_active_members <= weekly_active_members"
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "weekly_active_members <= monthly_active_members"
