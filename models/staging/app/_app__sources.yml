@@ -14,6 +14,8 @@ sources:
       # dlt writes the load's start time as an epoch float in a string column.
       # Freshness is measured from it rather than from a business timestamp, so
       # it reports when the *platform* last heard from the source.
+      # Warnings only: a source nobody writes to is old, not broken, and an error
+      # here would fail the whole `transform_dbt` run.
       loaded_at_field: "to_timestamp_ntz(cast(_dlt_load_id as number(38, 6)))"
 
     tables:
@@ -22,7 +24,6 @@ sources:
         config:
           freshness:
             warn_after: {count: 3, period: hour}
-            error_after: {count: 12, period: hour}
         columns:
           - name: user_id
             description: Business key. Not unique here -- one row per change.
@@ -45,14 +46,12 @@ sources:
         config:
           freshness:
             warn_after: {count: 3, period: hour}
-            error_after: {count: 12, period: hour}
 
       - name: events
         description: Change log of `app.events`. Insert-only in practice.
         config:
           freshness:
             warn_after: {count: 3, period: hour}
-            error_after: {count: 12, period: hour}
 
       # The workspace tables have no freshness check: the simulator writes their
       # history once, so nothing keeps them moving.
