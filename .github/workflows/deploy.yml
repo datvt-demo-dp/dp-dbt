@@ -31,6 +31,8 @@ jobs:
       DBT_SNOWFLAKE_DATABASE: ${{ secrets.DBT_SNOWFLAKE_DATABASE }}
       DBT_SNOWFLAKE_PRIVATE_KEY: ${{ secrets.DBT_SNOWFLAKE_PRIVATE_KEY }}
       DBT_ARTIFACTS_BUCKET: ${{ vars.DBT_ARTIFACTS_BUCKET }}
+      # Set for a fixed dataset; empty means the real date.
+      DBT_AS_OF_DATE: ${{ vars.DBT_AS_OF_DATE }}
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
