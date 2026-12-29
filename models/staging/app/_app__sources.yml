@@ -66,6 +66,3 @@ sources:
 
       - name: subscription_changes
         description: Insert-only log of every subscription change.
-
-      - name: invoices
-        description: Charges, `recurring` or `one_time`.

@@ -138,14 +138,3 @@ models:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [workspace_id, effective_date]
-
-  - name: stg_app__workspace_invoices
-    description: One row per charge.
-    columns:
-      - name: invoice_id
-        data_tests: [unique, not_null]
-      - name: invoice_kind
-        data_tests:
-          - accepted_values:
-              arguments:
-                values: ['recurring', 'one_time']

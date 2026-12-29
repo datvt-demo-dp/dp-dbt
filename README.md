@@ -194,7 +194,7 @@ still be wrong about the data. `make build` is the real gate.
 Workspaces are part of the application database, so their models sit with the
 other app models (`stg_app__workspace*`, `int_workspace_*`, `marts/retention`).
 
-**Before deploying to nonprod:** its landing schema needs the five workspace
+**Before deploying to nonprod:** its landing schema needs the four workspace
 tables, including `workspaces.created_by_user_id`, which the simulator does not
 create yet. Without them the CI and deploy builds fail. The simulator also still
 writes `subscriptions` and `users.plan`, which nothing here reads.
