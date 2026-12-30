@@ -1,7 +1,8 @@
 # Developer entry points.
 #
 # Note: this project is Snowflake-only, by design. `parse`, `lint` and `docs`
-# work offline; anything that builds or tests a model needs credentials in .env.
+# work offline; anything that builds or tests a model needs Snowflake.
+# `make dev` is the one to use: it needs only your key.
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
@@ -43,7 +44,7 @@ format: $(VENV) ## Apply sqlfluff's fixes
 .PHONY: check
 check: parse lint ## Every check that works without Snowflake credentials
 
-# --- warehouse (needs .env) -------------------------------------------------
+# --- warehouse (needs DBT_* in the shell) ------------------------------------
 .PHONY: build
 build: $(VENV) ## dbt build: models, tests and unit tests
 	$(DBT) build
@@ -75,9 +76,8 @@ DEV_PREFIX ?= dat_dev
 LANDING_SCHEMA ?= $(DEV_PREFIX)_landing
 DEV_KEY ?= ../data-platform-infra/.keys/snowflake_$(DEV_PREFIX)_key.p8
 ARGS ?= build
-# Optional and git-ignored. DBT_AS_OF_DATE=2026-12-01 there fixes what the
-# models call today, for a dataset that has stopped moving.
--include .env.dev
+# What the models call today: the demo data ends on 30 November 2026.
+DBT_AS_OF_DATE ?= 2026-12-01
 
 .PHONY: dev
 dev: $(VENV) ## dbt against your own schemas: make dev ARGS="build --select marts.retention"

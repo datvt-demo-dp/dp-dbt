@@ -8,7 +8,6 @@ platform.
 | [`data-platform-infra`](https://github.com/il-demo-datvt/data-platform-infra) | Terraform for AWS and Snowflake |
 | [`data-platform-pipelines`](https://github.com/il-demo-datvt/data-platform-pipelines) | dlt ingestion and Airflow |
 | **`data-platform-dbt`** | this repository |
-| [`data-platform-simulators`](https://github.com/vuthanhdatt/data-platform-simulators) | the simulated sources that fill the landing zone |
 
 ## The shape of the warehouse
 
@@ -194,13 +193,12 @@ still be wrong about the data. `make build` is the real gate.
 Workspaces are part of the application database, so their models sit with the
 other app models (`stg_app__workspace*`, `int_workspace_*`, `marts/retention`).
 
-**Before deploying to nonprod:** its landing schema needs the four workspace
-tables, including `workspaces.created_by_user_id`, which the simulator does not
-create yet. Without them the CI and deploy builds fail. The simulator also still
-writes `subscriptions` and `users.plan`, which nothing here reads.
+**Before deploying to nonprod:** its landing schema needs the application and ads
+tables. Without them the CI and deploy builds fail, so load the data first.
 
 `make dashboard` builds the dashboard in the local Metabase, reading
-`DAT_DEV_MARTS`. It needs `METABASE_API_KEY=...` in `.env.metabase`.
+`DAT_DEV_MARTS`. It signs in with the `METABASE_*` values in `.env`, and writes
+them there when it creates the admin.
 
 ## CI/CD
 

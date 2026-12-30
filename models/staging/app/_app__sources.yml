@@ -53,8 +53,8 @@ sources:
           freshness:
             warn_after: {count: 3, period: hour}
 
-      # The workspace tables have no freshness check: the simulator writes their
-      # history once, so nothing keeps them moving.
+      # The workspace tables have no freshness check: their history is loaded
+      # once, so nothing keeps them moving.
       - name: workspaces
         description: Change log of `app.workspaces`, one row per team.
 
