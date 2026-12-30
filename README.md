@@ -218,10 +218,10 @@ feature/* ──PR──► nonprod ──(merge: deploy nonprod)──► PR �
 * **`image`** — builds `ghcr.io/il-demo-datvt/data-platform-dbt`, with the dbt
   packages vendored in so a run never depends on dbt Hub. Trivy results go to
   code scanning.
-* **deploy** — swaps the image in the `<env>-dbt-runner` task definition, then
-  runs `dbt snapshot` and `dbt build` so the environment matches the code that
-  was just merged. Terraform still owns the task definition's cpu, memory,
-  roles, secrets and logging. Airflow runs the family's latest ACTIVE revision,
+* **deploy** — saves the image tag in Parameter Store and swaps the image in the
+  `<env>-dbt-runner` task definition, then runs `dbt snapshot` and `dbt build` so
+  the environment matches the code that was just merged. Terraform owns the rest
+  of the task definition, and reads the saved tag so an apply keeps this image. Airflow runs the family's latest ACTIVE revision,
   so Airflow is never redeployed for a model change.
 
 Failures are reported to Discord with the **failing node names** and the first

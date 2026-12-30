@@ -21,6 +21,7 @@ jobs:
       packages: read
     env:
       ENVIRONMENT: ${{ inputs.environment }}
+      IMAGE_TAG: sha-${{ github.sha }}
       IMAGE: ghcr.io/${{ github.repository_owner }}/data-platform-dbt:sha-${{ github.sha }}
       DBT_PROFILES_DIR: ${{ github.workspace }}
       DBT_TARGET: ${{ inputs.environment }}
@@ -60,14 +61,25 @@ jobs:
       - name: Confirm the image exists
         run: docker manifest inspect "$IMAGE" > /dev/null
 
-      # Terraform owns the task definition's shape; a deploy only swaps the
-      # image. Airflow runs the family's latest ACTIVE revision, so this is all
-      # that is needed for the next scheduled run to use the new models.
+      # Terraform manages the whole task definition and reads the image tag from
+      # here, so an apply keeps the image this deploy ships.
+      - name: Save the image tag for Terraform
+        run: |
+          aws ssm put-parameter --overwrite \
+            --name "/data-platform/${ENVIRONMENT}/images/dbt" \
+            --value "$IMAGE_TAG" > /dev/null
+
+      # Only the image changes; the rest belongs to Terraform. Airflow runs the
+      # family's latest ACTIVE revision, so this is all that is needed for the
+      # next scheduled run to use the new models.
       - name: Point the dbt-runner task definition at the new image
         run: |
           set -euo pipefail
-          current=$(aws ecs describe-task-definition \
-            --task-definition "${ENVIRONMENT}-dbt-runner" --query taskDefinition)
+          # With its tags, which AWS returns separately: a revision registered
+          # without them would show up as a change in the next Terraform plan.
+          current=$(aws ecs describe-task-definition --include TAGS \
+            --task-definition "${ENVIRONMENT}-dbt-runner" \
+            | jq '.taskDefinition + (if (.tags // []) == [] then {} else {tags} end)')
           next=$(jq --arg image "$IMAGE" '
             .containerDefinitions = (
               .containerDefinitions | map(if .name == "dbt-runner" then .image = $image else . end)
