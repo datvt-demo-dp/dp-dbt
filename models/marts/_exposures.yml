@@ -8,8 +8,8 @@ exposures:
     type: dashboard
     maturity: medium
     description: >
-      Which ads bring customers who stay and grow. Built by `make dashboard` in
-      the local Metabase.
+      Which ads bring customers who stay and grow. A Metabase
+      dashboard.
     depends_on:
       - ref('fct_campaign_performance_daily')
       - ref('mart_budget_change_results')

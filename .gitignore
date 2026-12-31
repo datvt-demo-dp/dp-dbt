@@ -14,3 +14,6 @@ __pycache__/
 profiles-local.yml
 dbt_internal_packages/
 .user.yml
+
+# Kept on this machine only
+scripts/metabase_dashboard.py

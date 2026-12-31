@@ -93,10 +93,6 @@ dev: $(VENV) ## dbt against your own schemas: make dev ARGS="build --select mart
 image: ## Build the dbt-runner image the local Airflow runs
 	docker build -f docker/Dockerfile -t data-platform/dbt-runner:local .
 
-.PHONY: dashboard
-dashboard: $(VENV) ## Build the dashboard in the local Metabase
-	DEV_PREFIX=$(DEV_PREFIX) DEV_KEY=$(DEV_KEY) $(VENV)/bin/python scripts/metabase_dashboard.py
-
 .PHONY: docs
 docs: $(VENV) ## Generate and serve the documentation site
 	$(DBT) docs generate

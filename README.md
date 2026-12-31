@@ -196,10 +196,6 @@ other app models (`stg_app__workspace*`, `int_workspace_*`, `marts/retention`).
 **Before deploying to nonprod:** its landing schema needs the application and ads
 tables. Without them the CI and deploy builds fail, so load the data first.
 
-`make dashboard` builds the dashboard in the local Metabase, reading
-`DAT_DEV_MARTS`. It signs in with the `METABASE_*` values in `.env`, and writes
-them there when it creates the admin.
-
 ## CI/CD
 
 ```
