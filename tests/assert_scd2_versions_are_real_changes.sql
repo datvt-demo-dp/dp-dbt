@@ -4,7 +4,7 @@
     A version whose tracked columns are identical to the previous one is not a
     change -- it is a replayed row or an update to an untracked column. Letting
     those through inflates the history and makes "how often does a user change
-    plan" unanswerable.
+    status" unanswerable.
 */
 
 {% for history in scd2_models() %}

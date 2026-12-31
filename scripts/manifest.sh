@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Moves the production manifest in and out of S3, for slim CI.
+# Moves an environment's deployed manifest in and out of S3, for slim CI.
 #
 # `dbt build --select state:modified+ --defer --state .` needs the manifest of
 # the environment it is comparing against. Keeping it in S3 rather than in a
