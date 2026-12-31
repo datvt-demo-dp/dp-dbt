@@ -1,13 +1,8 @@
 # dp-dbt
 
 dbt models, tests and the `dbt-runner` image for the AWS + Snowflake data
-platform.
-
-| Repository | Holds |
-| --- | --- |
-| [`dp-infra`](https://github.com/datvt-demo-dp/dp-infra) | Terraform for AWS and Snowflake |
-| [`dp-pipelines`](https://github.com/datvt-demo-dp/dp-pipelines) | dlt ingestion and Airflow |
-| **`dp-dbt`** | this repository |
+platform. The [organization page](https://github.com/datvt-demo-dp) has the
+overview of the whole platform; this file explains how the warehouse is built.
 
 ## The shape of the warehouse
 
@@ -94,15 +89,19 @@ delete fails here rather than in a mart three months later:
 | `scd2_initial_snapshot_sorts_before_changes` | a row with no LSN is version 1 |
 | `scd2_separate_keys_do_not_interfere` | versioning is per key |
 
-Inputs and expectations are written as SQL rather than dicts, so every column's
-type is explicit — a timestamp compared against a string literal is the usual
-way a unit test passes for the wrong reason.
+Their inputs and expectations are written as SQL rather than dicts, so every
+column's type is explicit — a timestamp compared against a string literal is the
+usual way a unit test passes for the wrong reason.
+
+The other unit tests, in `marts.yml` and `retention.yml`, pin down the arithmetic
+of the marts: CAC, the budget review, retention and the magic moment, on inputs
+small enough to work out by hand.
 
 ### Invariant tests — `tests/`
 
-Six singular tests assert the properties any point-in-time join depends on,
-across every history model at once (`macros/scd2_models.sql` lists them, so a
-new history model is covered without touching five test files):
+Six singular tests assert the properties any point-in-time join depends on. The
+first five cover every history model at once (`macros/scd2_models.sql` lists
+them, so a new one is covered without touching the tests):
 
 * no two versions of a key are in force at the same moment;
 * exactly one current version per key — not two, and not zero;
@@ -110,10 +109,16 @@ new history model is covered without touching five test files):
 * two consecutive versions never share a `row_hash`;
 * versions run 1, 2, 3 … with nothing missing — the failure mode
   `delete+insert` on the business key exists to prevent;
-* every key that reached the landing zone is in the history.
+* every user that reached the landing zone is in the history.
 
-Plus `assert_restated_ad_days_keep_latest_revision`: exactly one revision of a
-restated advertising day survives into staging, and it is the highest.
+The other singular tests check that nothing is lost or counted twice on the way:
+
+* one revision of a restated advertising day survives, and it is the highest;
+* every signup attributed to a campaign is counted against its spend;
+* customers won within 60 days match a separate count from the sources;
+* the before and after of the budget review add up to the daily table;
+* following people from an ad to a workspace loses nobody and counts nobody twice;
+* no personal data reaches the marts (below).
 
 ### Data tests
 
@@ -216,9 +221,9 @@ feature/* ──PR──► nonprod ──(merge: deploy nonprod)──► PR �
   code scanning.
 * **deploy** — saves the image tag in Parameter Store and swaps the image in the
   `<env>-dbt-runner` task definition, then runs `dbt snapshot` and `dbt build` so
-  the environment matches the code that was just merged. Terraform owns the rest
-  of the task definition, and reads the saved tag so an apply keeps this image. Airflow runs the family's latest ACTIVE revision,
-  so Airflow is never redeployed for a model change.
+  the environment matches the code that was just merged. It also publishes the
+  manifest and the dbt docs page to S3. Airflow runs the family's latest ACTIVE
+  revision, so Airflow is never redeployed for a model change.
 
 Failures are reported to Discord with the **failing node names** and the first
 line of each error (`scripts/report_dbt_failures.py`), because "the task exited
@@ -232,7 +237,9 @@ non-zero" only sends somebody to the logs.
 | `DBT_SNOWFLAKE_ACCOUNT` / `_USER` / `_ROLE` / `_WAREHOUSE` / `_DATABASE` | environment secrets | connection |
 | `DBT_SNOWFLAKE_PRIVATE_KEY` | environment secret | PKCS#8 key; key-pair auth only |
 | `DISCORD_WEBHOOK_URL` | repository secret | failure notifications |
-| `DBT_ARTIFACTS_BUCKET`, `AWS_REGION` | repository variables | manifest location, region |
+| `DBT_ARTIFACTS_BUCKET` | environment variable | manifest location |
+| `DBT_AS_OF_DATE` | environment variable | what the models call today, for the fixed demo dataset. Empty means the real date |
+| `AWS_REGION` | repository variable | defaults to `ap-southeast-2` |
 
 ## Conventions
 

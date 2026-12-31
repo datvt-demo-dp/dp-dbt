@@ -4,6 +4,7 @@
 # ships without touching Airflow: the deploy registers a new revision of the
 # `<env>-dbt-runner` task definition, and Airflow runs the family's latest
 # ACTIVE revision.
+#
 # Base images come from the AWS public ECR mirror of Docker Hub's official
 # library, not from Docker Hub itself. Docker Hub rate-limits anonymous pulls by
 # IP, GitHub's hosted runners share a pool of them, and the result is a 429 or a
@@ -35,8 +36,8 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     DBT_PROFILES_DIR=/app \
-    # dbt writes target/ and logs/; /tmp is the only writable mount the task
-    # needs, so the root filesystem can stay read-only.
+    # dbt writes target/ and logs/. The container runs as a user that cannot
+    # write to /app, so both go to /tmp.
     DBT_TARGET_PATH=/tmp/target \
     DBT_LOG_PATH=/tmp/logs
 
