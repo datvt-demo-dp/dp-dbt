@@ -18,8 +18,8 @@ exclude_rules =
     RF01,
     RF02,
     RF03,
-    # `plan` and `name` are the source system's column names. Renaming business
-    # columns to please a linter would make the models harder to trace back.
+    # `name` is the source system's column name. Renaming business columns to
+    # please a linter would make the models harder to trace back.
     RF04,
     # Column order in `group by all` / `select *` is dbt's business.
     ST06,

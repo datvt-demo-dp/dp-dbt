@@ -3,7 +3,7 @@
 
     Kept in one place so every SCD2 invariant test covers every history model
     automatically: adding a history model should not mean remembering to add it
-    to five separate tests.
+    to each test.
 -#}
 {% macro scd2_models() -%}
     {{ return([
