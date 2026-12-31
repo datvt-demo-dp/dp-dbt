@@ -99,9 +99,21 @@ jobs:
       - name: Generate the documentation
         if: success()
         run: |
-          uv run dbt docs generate --static
-          aws s3 cp target/static_index.html \
-            "s3://${DBT_ARTIFACTS_BUCKET}/${ENVIRONMENT}/docs/index.html" --only-show-errors
+          # Kept under another name because `docs generate` writes its own
+          # run_results.json, and the site reports the build's test results.
+          cp target/run_results.json target/build_results.json
+          uv run dbt docs generate
+
+      # The caller decides whether to publish these; see deploy-nonprod.yml.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dbt-docs-${{ inputs.environment }}
+          path: |
+            target/manifest.json
+            target/catalog.json
+            target/build_results.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Report the outcome
         if: always()

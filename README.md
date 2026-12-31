@@ -4,6 +4,9 @@ dbt models, tests and the `dbt-runner` image for the AWS + Snowflake data
 platform. The [organization page](https://github.com/datvt-demo-dp) has the
 overview of the whole platform; this file explains how the warehouse is built.
 
+**[Browse the documentation site](https://datvt-demo-dp.github.io/dp-dbt/)**: every
+model and column, with column-level lineage, as deployed to nonprod.
+
 ## The shape of the warehouse
 
 ```
@@ -180,6 +183,7 @@ make check                                    # parse + lint, no credentials nee
 make dev                                      # dbt build into dat_dev_*
 make dev ARGS="build --select marts.retention" # any dbt command
 make dev LANDING_SCHEMA=landing               # same, reading the shared landing data
+make docs                                     # the documentation site; run `make dev` first
 ```
 
 Your Snowflake user and key come from `scripts/snowflake-developer.sql` in
@@ -221,8 +225,11 @@ feature/* ──PR──► nonprod ──(merge: deploy nonprod)──► PR �
 * **deploy** — saves the image tag in Parameter Store and swaps the image in the
   `<env>-dbt-runner` task definition, then runs `dbt snapshot` and `dbt build` so
   the environment matches the code that was just merged. It also publishes the
-  manifest and the dbt docs page to S3. Airflow runs the family's latest ACTIVE
+  manifest to S3. Airflow runs the family's latest ACTIVE
   revision, so Airflow is never redeployed for a model change.
+* **docs** — after a nonprod deploy, [dbdocs](https://github.com/datnguye/dbt-docs)
+  builds the documentation site and publishes it to GitHub Pages. Its ERD is drawn
+  from the `relationships` tests. Settings are in `dbdocs.yml`.
 
 Failures are reported to Discord with the **failing node names** and the first
 line of each error (`scripts/report_dbt_failures.py`), because "the task exited

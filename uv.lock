@@ -30,6 +30,24 @@ wheels = [
 ]
 
 [[package]]
+name = "artifact-parser"
+version = "2.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pydantic" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e1/79/6ac55c70d9e56d02c3180f28762837ee2ec71407df169529a56b31549628/artifact_parser-2.0.0.tar.gz", hash = "sha256:610af69fac4fabea198dae6b723831fe3eb57fe5a83dbeaaf5f14013f0867d7d", size = 240627, upload-time = "2026-12-05T02:57:16.03Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/da/5d/d8415bc43f80ce34516a4962cab738d3101f48fcef10c8a96734bc741727/artifact_parser-2.0.0-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:b165a5cb6fbe5a14aa0a4732234a2c1f5be3f447d3c89568cd27fd33162ddb9b", size = 521959, upload-time = "2026-12-05T02:57:02.924Z" },
+    { url = "https://files.pythonhosted.org/packages/33/cb/c8f61b8de3d6e13b9ea6c576219ac1cf30ec87fb2acaf1bb3e2015c5548a/artifact_parser-2.0.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:0ef849ec76b794902602e6a0c5433dd45df684dd6f8f2a203c9b079ac858e3c2", size = 517076, upload-time = "2026-12-05T02:57:04.652Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/65/8acb844a7d82e52a248cc89285a09a7643ed86418d71d69c27690c79e286/artifact_parser-2.0.0-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:6fc3de069fc76f23de8eca71685dc3b04a214c7def6e3dce2cd52c14c31caf36", size = 845816, upload-time = "2026-12-05T02:57:07.426Z" },
+    { url = "https://files.pythonhosted.org/packages/aa/16/c78e62bf91f39819ae455f4ca4c95be594ee50cc3bc3ddd909c0e56f7d27/artifact_parser-2.0.0-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:b14362316b13a3edb49e19807c55fb6792b849e1957f0d858ea311a93b6b90bc", size = 888807, upload-time = "2026-12-05T02:57:08.857Z" },
+    { url = "https://files.pythonhosted.org/packages/ab/19/d9e7105fc6b98f57f98355020ffe686a772cf2c24b1854ed6c7f19a7ace7/artifact_parser-2.0.0-cp310-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:3b3d682ea0d62d06a9f5aafea431278d5c64ece987f5f30047a24b31f3d5e65a", size = 1019868, upload-time = "2026-12-05T02:57:11.176Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/12/8fcca2dadf5ec2b81e8cc5505d3aa88ef14794f33e27af8fb402946a7860/artifact_parser-2.0.0-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:488b8217127bd0dbf71f82d4e7278e6d847e0edf3d0900d7938e2ea612c2ae7c", size = 1054048, upload-time = "2026-12-05T02:57:12.672Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/e2/1db2e215fb15eaf458e4465b71d50c0cf1975eaffa58778a00ce8fad1927/artifact_parser-2.0.0-cp310-abi3-win_amd64.whl", hash = "sha256:24b94c9e658b7bb98d690db57313ff799fdcdecbba3ae108f72b4390c3f4d68f", size = 418300, upload-time = "2026-12-05T02:57:14.276Z" },
+]
+
+[[package]]
 name = "attrs"
 version = "26.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -230,30 +248,20 @@ wheels = [
 ]
 
 [[package]]
-name = "dp-dbt"
-version = "0.1.0"
-source = { virtual = "." }
+name = "dbdocs"
+version = "1.11.1"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "dbt-core" },
-    { name = "dbt-snowflake" },
+    { name = "artifact-parser" },
+    { name = "click" },
+    { name = "dbterd" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+    { name = "sqlglot" },
 ]
-
-[package.dev-dependencies]
-dev = [
-    { name = "pre-commit" },
-    { name = "sqlfluff" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "dbt-core", specifier = ">=1.12.8,<1.13" },
-    { name = "dbt-snowflake", specifier = ">=1.12.6,<1.13" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pre-commit", specifier = ">=4.0" },
-    { name = "sqlfluff", specifier = ">=3.2" },
+sdist = { url = "https://files.pythonhosted.org/packages/19/84/10704ccdd8662663568ad1531627f046bb92a931299d5789523562fdd7a9/dbdocs-1.11.1.tar.gz", hash = "sha256:e874ba0a6cab1410bcf6031487e09180f1ddcb4a25c9ce896d8c4bc6665e749c", size = 269893, upload-time = "2026-12-31T05:06:03.251Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ce/41/9e7a7e634a783241c63b7329bf409f5c4e83e866ef5165c260357dcdb8e8/dbdocs-1.11.1-py3-none-any.whl", hash = "sha256:fa713d083431f8a2083f73ef43ef9e9e995cf1c0962cffc0795fc2513342a9c6", size = 289205, upload-time = "2026-12-31T05:06:01.965Z" },
 ]
 
 [[package]]
@@ -395,6 +403,21 @@ wheels = [
 ]
 
 [[package]]
+name = "dbterd"
+version = "1.39.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "artifact-parser" },
+    { name = "click" },
+    { name = "pyyaml" },
+    { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/4b/4d/b069d15d3ff23bc4bea571587ca6a464e23acba4988da2f6993d3e1f72c4/dbterd-1.39.0.tar.gz", hash = "sha256:d62d1b2934ec9ac787e2deb893b8fe7469f8860ec6ad41d8bbd12d0a0af2c141", size = 87348, upload-time = "2026-12-31T01:58:13.755Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0e/4b/96083a2eef613f14b24d37f407968570764918fc0510caeab79217ba7160/dbterd-1.39.0-py3-none-any.whl", hash = "sha256:1aecb51385b5f690872e6daa8c2fe1e7c9548a3366e98259794237c452dbf1b9", size = 110675, upload-time = "2026-12-31T01:58:12.245Z" },
+]
+
+[[package]]
 name = "deepdiff"
 version = "8.6.2"
 source = { registry = "https://pypi.org/simple" }
@@ -429,6 +452,37 @@ sdist = { url = "https://files.pythonhosted.org/packages/45/30/f92307340139a1313
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1d/d5/c1a09b870fda9602ec8fd697dbf9db64c326221326739df18e40dc3c8e25/distlib-0.4.5-py2.py3-none-any.whl", hash = "sha256:5ecb9de421959c555a9c322614685c4584c5875030047663ae54042ffca80a61", size = 474094, upload-time = "2026-12-10T09:04:46.775Z" },
 ]
+
+[[package]]
+name = "dp-dbt"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "dbt-core" },
+    { name = "dbt-snowflake" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pre-commit" },
+    { name = "sqlfluff" },
+]
+docs = [
+    { name = "dbdocs" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "dbt-core", specifier = ">=1.12.8,<1.13" },
+    { name = "dbt-snowflake", specifier = ">=1.12.6,<1.13" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pre-commit", specifier = ">=4.0" },
+    { name = "sqlfluff", specifier = ">=3.2" },
+]
+docs = [{ name = "dbdocs", specifier = "==1.11.1" }]
 
 [[package]]
 name = "filelock"

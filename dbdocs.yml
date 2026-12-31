@@ -1,0 +1,14 @@
+# The documentation site, built by dbdocs (https://github.com/datnguye/dbt-docs)
+# and published to GitHub Pages after each nonprod deploy.
+site_name: dp-dbt
+site_url: https://datvt-demo-dp.github.io/dp-dbt/
+site_author: datvt-demo-dp
+site_description: Models, lineage and tests of the AWS + Snowflake data platform
+project_name: dp-dbt
+repo_name: datvt-demo-dp/dp-dbt
+repo_url: https://github.com/datvt-demo-dp/dp-dbt
+
+dbterd:
+  # Draw the ERD from the `relationships` tests. The default reads foreign keys
+  # from model contracts, and this project has none.
+  algo: test_relationship
