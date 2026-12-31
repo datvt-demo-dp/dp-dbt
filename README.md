@@ -217,8 +217,7 @@ feature/* ──PR──► nonprod ──(merge: deploy nonprod)──► PR �
   ever run has nothing to defer to and builds everything; that is handled, not
   an error.
 * **`image`** — builds `ghcr.io/datvt-demo-dp/dp-dbt`, with the dbt
-  packages vendored in so a run never depends on dbt Hub. Trivy results go to
-  code scanning.
+  packages vendored in so a run never depends on dbt Hub.
 * **deploy** — saves the image tag in Parameter Store and swaps the image in the
   `<env>-dbt-runner` task definition, then runs `dbt snapshot` and `dbt build` so
   the environment matches the code that was just merged. It also publishes the
