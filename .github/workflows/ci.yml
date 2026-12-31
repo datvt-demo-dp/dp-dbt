@@ -145,24 +145,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # `setup-buildx-action` pulls `moby/buildkit` from Docker Hub, which
-      # rate-limits anonymous pulls per IP; GitHub's hosted runners share a pool
-      # of them, and this job failed on the first run with
-      # "authentication required - incorrect username or password" on an image
-      # that needs no password. A free Docker Hub account's read-only token
-      # removes the limit -- add DOCKERHUB_USERNAME and DOCKERHUB_TOKEN. Without
-      # them the job still works whenever the shared limit has room. The image's
-      # own bases need no Hub access: they come from GHCR and from the AWS
-      # public ECR mirror.
-      - name: Log in to Docker Hub, if a token is configured
-        if: env.DOCKERHUB_USERNAME != ''
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
       # `driver: docker` uses the daemon's own builder instead of starting a
       # buildkit container, which would first be pulled from Docker Hub and
       # rate-limited with it. It costs the GitHub Actions layer cache, because
@@ -183,7 +165,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository_owner }}/data-platform-dbt
+          images: ghcr.io/${{ github.repository_owner }}/dp-dbt
           tags: |
             type=sha,format=long,prefix=sha-
             type=ref,event=branch
@@ -204,7 +186,7 @@ jobs:
         id: scan
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/${{ github.repository_owner }}/data-platform-dbt:sha-${{ github.sha }}
+          image-ref: ghcr.io/${{ github.repository_owner }}/dp-dbt:sha-${{ github.sha }}
           format: sarif
           output: trivy.sarif
           severity: CRITICAL,HIGH
@@ -216,11 +198,8 @@ jobs:
         # second "Path does not exist" error on top of the real one and burying
         # it.
         if: ${{ !cancelled() && steps.scan.conclusion == 'success' }}
-        # Code scanning, like branch protection, is a paid feature for private
-        # repositories, so on the free plan this step returns "Resource not
-        # accessible by integration" and nothing else. The scan above is what
-        # decides this job; publishing its result is a bonus that must not fail
-        # it. Remove continue-on-error once the plan allows code scanning.
+        # The scan above is what decides this job. Publishing its result is a bonus
+        # that must not fail it: a fork's pull request may not write here.
         continue-on-error: true
         uses: github/codeql-action/upload-sarif@v3
         with:

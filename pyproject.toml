@@ -1,5 +1,5 @@
 [project]
-name = "data-platform-dbt"
+name = "dp-dbt"
 version = "0.1.0"
 description = "dbt models for the AWS + Snowflake data platform"
 requires-python = ">=3.12,<3.13"

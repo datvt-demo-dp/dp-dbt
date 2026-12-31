@@ -18,11 +18,10 @@ jobs:
     permissions:
       contents: read
       id-token: write
-      packages: read
     env:
       ENVIRONMENT: ${{ inputs.environment }}
       IMAGE_TAG: sha-${{ github.sha }}
-      IMAGE: ghcr.io/${{ github.repository_owner }}/data-platform-dbt:sha-${{ github.sha }}
+      IMAGE: ghcr.io/${{ github.repository_owner }}/dp-dbt:sha-${{ github.sha }}
       DBT_PROFILES_DIR: ${{ github.workspace }}
       DBT_TARGET: ${{ inputs.environment }}
       DBT_SNOWFLAKE_ACCOUNT: ${{ secrets.DBT_SNOWFLAKE_ACCOUNT }}
@@ -48,15 +47,6 @@ jobs:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
           role-session-name: deploy-dbt-${{ inputs.environment }}-${{ github.run_id }}
-
-      # The image is private, so inspecting its manifest without credentials is
-      # `unauthorized`, which reads like a missing image.
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Confirm the image exists
         run: docker manifest inspect "$IMAGE" > /dev/null

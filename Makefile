@@ -74,7 +74,7 @@ full-refresh: $(VENV) ## Rebuild every incremental model from the landing zone
 # zone; LANDING_SCHEMA=landing reads the shared one instead.
 DEV_PREFIX ?= dat_dev
 LANDING_SCHEMA ?= $(DEV_PREFIX)_landing
-DEV_KEY ?= ../data-platform-infra/.keys/snowflake_$(DEV_PREFIX)_key.p8
+DEV_KEY ?= ../dp-infra/.keys/snowflake_$(DEV_PREFIX)_key.p8
 ARGS ?= build
 # What the models call today: the demo data ends on 30 November 2026.
 DBT_AS_OF_DATE ?= 2026-12-01

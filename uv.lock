@@ -230,7 +230,7 @@ wheels = [
 ]
 
 [[package]]
-name = "data-platform-dbt"
+name = "dp-dbt"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

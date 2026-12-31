@@ -1,13 +1,13 @@
-# data-platform-dbt
+# dp-dbt
 
 dbt models, tests and the `dbt-runner` image for the AWS + Snowflake data
 platform.
 
 | Repository | Holds |
 | --- | --- |
-| [`data-platform-infra`](https://github.com/il-demo-datvt/data-platform-infra) | Terraform for AWS and Snowflake |
-| [`data-platform-pipelines`](https://github.com/il-demo-datvt/data-platform-pipelines) | dlt ingestion and Airflow |
-| **`data-platform-dbt`** | this repository |
+| [`dp-infra`](https://github.com/datvt-demo-dp/dp-infra) | Terraform for AWS and Snowflake |
+| [`dp-pipelines`](https://github.com/datvt-demo-dp/dp-pipelines) | dlt ingestion and Airflow |
+| **`dp-dbt`** | this repository |
 
 ## The shape of the warehouse
 
@@ -178,7 +178,7 @@ make dev LANDING_SCHEMA=landing               # same, reading the shared landing
 ```
 
 Your Snowflake user and key come from `scripts/snowflake-developer.sql` in
-`data-platform-infra`. Another developer sets `DEV_PREFIX`.
+`dp-infra`. Another developer sets `DEV_PREFIX`.
 
 **What `make check` does and does not prove.** `dbt parse` validates every
 Jinja template, every `ref` and `source`, all the YAML, and all the data
@@ -215,7 +215,7 @@ feature/* ──PR──► nonprod ──(merge: deploy nonprod)──► PR �
   what is **deployed**, not against whatever the last CI run produced. The first
   ever run has nothing to defer to and builds everything; that is handled, not
   an error.
-* **`image`** — builds `ghcr.io/il-demo-datvt/data-platform-dbt`, with the dbt
+* **`image`** — builds `ghcr.io/datvt-demo-dp/dp-dbt`, with the dbt
   packages vendored in so a run never depends on dbt Hub. Trivy results go to
   code scanning.
 * **deploy** — saves the image tag in Parameter Store and swaps the image in the
@@ -236,7 +236,6 @@ non-zero" only sends somebody to the logs.
 | `DBT_SNOWFLAKE_ACCOUNT` / `_USER` / `_ROLE` / `_WAREHOUSE` / `_DATABASE` | environment secrets | connection |
 | `DBT_SNOWFLAKE_PRIVATE_KEY` | environment secret | PKCS#8 key; key-pair auth only |
 | `DISCORD_WEBHOOK_URL` | repository secret | failure notifications |
-| `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` | repository secrets | optional; lift Docker Hub's anonymous pull limit for `moby/buildkit`, which `setup-buildx-action` fetches. The image's own bases come from GHCR and the AWS public ECR mirror, so nothing else here touches Docker Hub |
 | `DBT_ARTIFACTS_BUCKET`, `AWS_REGION` | repository variables | manifest location, region |
 
 ## Conventions
