@@ -5,13 +5,15 @@
 # `<env>-dbt-runner` task definition, and Airflow runs the family's latest
 # ACTIVE revision.
 #
-# Base images come from the AWS public ECR mirror of Docker Hub's official
-# library, not from Docker Hub itself. Docker Hub rate-limits anonymous pulls by
-# IP, GitHub's hosted runners share a pool of them, and the result is a 429 or a
-# bare "401 Unauthorized: incorrect username or password" on a public image --
-# which failed every image job on the first few runs. The mirror needs no
-# credentials and is the same digest.
-FROM ghcr.io/astral-sh/uv:0.9.9-python3.12-bookworm-slim AS builder
+# Both stages start from the uv image on GHCR: Docker's own
+# `python:3.12-slim-bookworm` with uv added. Docker Hub and the AWS public ECR
+# mirror both limit anonymous pulls, and GitHub's hosted runners share those
+# limits, so builds failed there with "toomanyrequests". Python and Debian fixes
+# arrive only when this tag is raised.
+FROM ghcr.io/astral-sh/uv:0.9.9-python3.12-bookworm-slim AS base
+
+
+FROM base AS builder
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -24,7 +26,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-install-project
 
 
-FROM public.ecr.aws/docker/library/python:3.12-slim-bookworm AS runtime
+FROM base AS runtime
 
 RUN apt-get update \
     && apt-get install --no-install-recommends -y git ca-certificates \
