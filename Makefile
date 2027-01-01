@@ -1,7 +1,7 @@
 # Developer entry points.
 #
-# Note: this project is Snowflake-only, by design. `parse`, `lint` and `docs`
-# work offline; anything that builds or tests a model needs Snowflake.
+# Note: this project is Snowflake-only, by design. `parse` and `lint` work
+# offline; anything that builds, tests or documents a model needs Snowflake.
 # `make dev` is the one to use: it needs only your key.
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
@@ -94,9 +94,10 @@ image: ## Build the dbt-runner image the local Airflow runs
 	docker build -f docker/Dockerfile -t data-platform/dbt-runner:local .
 
 .PHONY: docs
-docs: $(VENV) ## Generate and serve the documentation site
-	$(DBT) docs generate
-	$(DBT) docs serve
+docs: $(VENV) ## Build and serve the documentation site from your own schemas
+	$(MAKE) dev ARGS="docs generate"
+	uv run --group docs dbdocs generate
+	uv run --group docs dbdocs serve
 
 .PHONY: clean
 clean: ## Remove target/, logs/ and installed packages

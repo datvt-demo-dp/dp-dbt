@@ -39,3 +39,36 @@ jobs:
     with:
       environment: nonprod
     secrets: inherit
+
+  # Here rather than in deploy.yml, so a prod deploy cannot replace the site. It
+  # only reads the files the deploy left behind, so it holds no credentials.
+  docs:
+    name: Publish the documentation
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.9.9"
+          enable-cache: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: dbt-docs-nonprod
+          path: target
+      - name: Build the site
+        run: >
+          uv run --locked --only-group docs
+          dbdocs generate --run-results target/build_results.json
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/site
+      - id: pages
+        uses: actions/deploy-pages@v5

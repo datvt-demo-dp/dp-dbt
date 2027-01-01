@@ -16,6 +16,9 @@ dev = [
     "sqlfluff>=3.2",
     "pre-commit>=4.0",
 ]
+# Builds the documentation site. A group of its own, so CI, the deploy and the
+# image do not install it.
+docs = ["dbdocs==1.11.1"]
 
 [tool.uv]
 # This is a dbt project, not a Python package: there is nothing to build and
